@@ -195,3 +195,66 @@ export async function toggleRoadmapItem(itemId, isCompleted) {
   })
   return response.data
 }
+
+// Phase 5: AI Mock Interviews
+export async function startMockInterview({
+  role,
+  interviewType,
+  difficulty,
+  totalQuestions,
+  resumeAnalysisId,
+  jobDescription,
+}) {
+  const response = await apiClient.post(
+    '/interviews/start',
+    {
+      role,
+      interview_type: interviewType,
+      difficulty,
+      total_questions: totalQuestions,
+      resume_analysis_id: resumeAnalysisId || null,
+      job_description: jobDescription || null,
+    },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function submitInterviewAnswer(
+  interviewId,
+  { questionId, answerText }
+) {
+  const response = await apiClient.post(
+    `/interviews/${interviewId}/answer`,
+    {
+      question_id: questionId,
+      answer_text: answerText,
+    },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function finishMockInterview(interviewId) {
+  const response = await apiClient.post(
+    `/interviews/${interviewId}/finish`,
+    {},
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchInterviewHistory() {
+  const response = await apiClient.get('/interviews/history')
+  return response.data
+}
+
+export async function fetchInterviewDetail(interviewId) {
+  const response = await apiClient.get(`/interviews/${interviewId}`)
+  return response.data
+}
+
+export async function deleteMockInterview(interviewId) {
+  const response = await apiClient.delete(`/interviews/${interviewId}`)
+  return response.data
+}

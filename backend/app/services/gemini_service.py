@@ -1,6 +1,7 @@
 """Shared Google Gemini AI integration for structured JSON generation."""
 
 import json
+import time
 from typing import TypeVar
 from fastapi import HTTPException, status
 from google import genai
@@ -13,7 +14,7 @@ from app.schemas.resume import ResumeAnalysisData
 
 T = TypeVar("T", bound=BaseModel)
 
-FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
 
 RESUME_SYSTEM_PROMPT = """You are an objective, constructive career coach and ATS resume reviewer for B.Tech / early-career and experienced candidates.
 Analyze ONLY the resume text provided by the user and return structured JSON matching the requested schema.
@@ -53,12 +54,12 @@ def generate_structured_json(
 
     client = genai.Client(
         api_key=settings.gemini_api_key,
-        http_options=types.HttpOptions(timeout=35000),
+        http_options=types.HttpOptions(timeout=20000),
     )
 
     response = None
     used_model = settings.gemini_model
-    candidates = _candidate_models()
+    candidates = [settings.gemini_model, settings.gemini_model, *_candidate_models()]
 
     for idx, model_name in enumerate(candidates):
         has_fallback = idx < len(candidates) - 1
@@ -77,7 +78,9 @@ def generate_structured_json(
             break
         except genai_errors.APIError as exc:
             code = getattr(exc, "code", None)
-            if code in (404, 503, 504) and has_fallback:
+            if code in (404, 500, 502, 503, 504) and has_fallback:
+                if code != 404:
+                    time.sleep(1.5)
                 continue
             if code == 429:
                 raise HTTPException(

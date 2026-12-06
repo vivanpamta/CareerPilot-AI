@@ -37,6 +37,7 @@ def init_db() -> None:
     from app.models import (  # noqa: F401
         job_match,
         learning_roadmap,
+        mock_interview,
         resume_analysis,
         skill_gap,
         user,

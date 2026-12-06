@@ -7,6 +7,9 @@ import { Home } from './pages/Home'
 import { JobMatcher } from './pages/JobMatcher'
 import { LearningRoadmap } from './pages/LearningRoadmap'
 import { Login } from './pages/Login'
+import { MockInterviewLive } from './pages/MockInterviewLive'
+import { MockInterviewReport } from './pages/MockInterviewReport'
+import { MockInterviewSetup } from './pages/MockInterviewSetup'
 import { Register } from './pages/Register'
 import { ResumeAnalyzer } from './pages/ResumeAnalyzer'
 import { SkillGapAnalyzer } from './pages/SkillGapAnalyzer'
@@ -70,6 +73,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <LearningRoadmap />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mock-interviews"
+            element={
+              <ProtectedRoute>
+                <MockInterviewSetup />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mock-interviews/:interviewId/live"
+            element={
+              <ProtectedRoute>
+                <MockInterviewLive />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mock-interviews/:interviewId/report"
+            element={
+              <ProtectedRoute>
+                <MockInterviewReport />
               </ProtectedRoute>
             }
           />

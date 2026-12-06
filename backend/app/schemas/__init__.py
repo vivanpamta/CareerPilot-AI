@@ -7,6 +7,22 @@ from app.schemas.auth import (
     UserRegisterRequest,
     UserResponse,
 )
+from app.schemas.interviews import (
+    AnswerComponentScores,
+    AnswerEvaluationAIOutput,
+    DeleteInterviewResponse,
+    FinalInterviewReport,
+    FinalReportAIOutput,
+    InterviewAnswerPublic,
+    InterviewAnswerSubmitRequest,
+    InterviewAnswerSubmitResponse,
+    InterviewDetailResponse,
+    InterviewQuestionPublic,
+    InterviewQuestionReview,
+    InterviewStartRequest,
+    InterviewSummaryResponse,
+    QuestionGenerationAIOutput,
+)
 from app.schemas.jobs import (
     DeleteJobMatchResponse,
     JobMatchAIOutput,
@@ -46,8 +62,21 @@ from app.schemas.skills import (
 )
 
 __all__ = [
+    "AnswerComponentScores",
+    "AnswerEvaluationAIOutput",
+    "DeleteInterviewResponse",
     "DeleteJobMatchResponse",
     "DeleteResumeAnalysisResponse",
+    "FinalInterviewReport",
+    "FinalReportAIOutput",
+    "InterviewAnswerPublic",
+    "InterviewAnswerSubmitRequest",
+    "InterviewAnswerSubmitResponse",
+    "InterviewDetailResponse",
+    "InterviewQuestionPublic",
+    "InterviewQuestionReview",
+    "InterviewStartRequest",
+    "InterviewSummaryResponse",
     "JobMatchAIOutput",
     "JobMatchComponentDeductions",
     "JobMatchComponentScores",
@@ -56,6 +85,7 @@ __all__ = [
     "JobMatchSummaryResponse",
     "PREDEFINED_ROLES",
     "PartialSkillMatch",
+    "QuestionGenerationAIOutput",
     "ROADMAP_STAGES",
     "RecommendedProjectItem",
     "RegisterResponse",

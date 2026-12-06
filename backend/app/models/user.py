@@ -42,3 +42,8 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    mock_interviews = relationship(
+        "MockInterview",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )

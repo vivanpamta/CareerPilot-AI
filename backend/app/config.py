@@ -35,7 +35,7 @@ class Settings(BaseModel):
     """Centralized configuration settings for the CareerPilot AI backend."""
 
     app_name: str = os.getenv("APP_NAME", "CareerPilot AI")
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
     database_url: str = os.getenv(
         "DATABASE_URL", f"sqlite:///{(BASE_DIR / 'careerpilot.db').as_posix()}"
     )

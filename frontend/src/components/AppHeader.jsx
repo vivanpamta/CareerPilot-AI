@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Map,
+  MessageSquare,
   Sparkles,
   User as UserIcon,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ const NAV_LINKS = [
   { to: '/job-matching', label: 'Job Matching', icon: Briefcase },
   { to: '/skill-gap', label: 'Skill Gap', icon: Compass },
   { to: '/learning-roadmap', label: 'Learning Roadmap', icon: Map },
+  { to: '/mock-interviews', label: 'Mock Interviews', icon: MessageSquare },
 ]
 
 export function AppHeader({ subtitle = 'Personal Career Workspace' }) {
@@ -66,7 +68,10 @@ export function AppHeader({ subtitle = 'Personal Career Workspace' }) {
       <nav className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-6 pb-3">
         {NAV_LINKS.map((item) => {
           const Icon = item.icon
-          const isActive = location.pathname === item.to
+          const isActive =
+            location.pathname === item.to ||
+            (item.to === '/mock-interviews' &&
+              location.pathname.startsWith('/mock-interviews'))
           return (
             <Link
               key={item.to}

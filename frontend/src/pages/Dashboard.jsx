@@ -59,10 +59,14 @@ const MODULES = [
   {
     id: 'interview',
     title: 'Mock Interviews',
-    badge: 'Planned for Phase 5',
-    active: false,
+    badge: 'Available Now',
+    active: true,
+    to: '/mock-interviews',
+    cta: 'Start Mock Interview',
+    secondaryTo: '/mock-interviews?tab=history',
+    secondaryCta: 'History & Reports',
     description:
-      'Practice interactive technical and HR interview questions tailored to your target role and resume.',
+      'Practice interactive technical, HR, and mixed interviews tailored to your role and resume with rubric-based feedback.',
     icon: MessageSquare,
   },
 ]
@@ -166,15 +170,25 @@ export function Dashboard() {
                     </p>
                   </div>
 
-                  <div className="mt-5 border-t border-slate-800/80 pt-4">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
                     {mod.active ? (
-                      <Link
-                        to={mod.to}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
-                      >
-                        <span>{mod.cta}</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
+                      <>
+                        <Link
+                          to={mod.to}
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
+                        >
+                          <span>{mod.cta}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                        {mod.secondaryTo && (
+                          <Link
+                            to={mod.secondaryTo}
+                            className="text-xs font-medium text-slate-400 transition hover:text-slate-200"
+                          >
+                            {mod.secondaryCta}
+                          </Link>
+                        )}
+                      </>
                     ) : (
                       <span className="text-xs font-medium text-slate-500">
                         Module placeholder — implementation starts in Phase 5
