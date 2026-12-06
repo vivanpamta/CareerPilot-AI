@@ -1,5 +1,28 @@
 """Pydantic request and response schemas package."""
 
+from app.schemas.career import (
+    ActionItemAIOutput,
+    ActionItemResponse,
+    ActionItemToggleResponse,
+    ActionItemUpdateRequest,
+    ActionPlanAIOutput,
+    ActionPlanDetailResponse,
+    ActionPlanSummaryResponse,
+    CareerChatAIOutput,
+    CareerProfileResponse,
+    CareerReadinessResponse,
+    CareerRecommendationDetailResponse,
+    CareerRecommendationsAIOutput,
+    CareerRecommendationSummaryResponse,
+    ChatConversationCreateRequest,
+    ChatConversationDetailResponse,
+    ChatConversationSummaryResponse,
+    ChatMessageCreateRequest,
+    ChatMessageResponse,
+    ChatSendMessageResponse,
+    DeleteConversationResponse,
+    RoleRecommendationItem,
+)
 from app.schemas.auth import (
     RegisterResponse,
     TokenResponse,

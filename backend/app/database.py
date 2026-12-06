@@ -35,6 +35,7 @@ def get_db() -> Generator[Session, None, None]:
 def init_db() -> None:
     """Import ORM models and create any missing database tables."""
     from app.models import (  # noqa: F401
+        career_assistant,
         job_match,
         learning_roadmap,
         mock_interview,

@@ -47,3 +47,18 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    career_recommendations = relationship(
+        "CareerRecommendation",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    career_conversations = relationship(
+        "CareerConversation",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    career_action_plans = relationship(
+        "CareerActionPlan",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )

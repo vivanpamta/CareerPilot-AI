@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  Bot,
   Briefcase,
   Compass,
   FileText,
+  LayoutGrid,
+  ListTodo,
   Map,
   MessageSquare,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react'
 import { AppHeader } from '../components/AppHeader'
 import { useAuth } from '../context/useAuth'
@@ -128,6 +132,80 @@ export function Dashboard() {
               </p>
               <p className="mt-1">Member since {formattedJoinDate}</p>
             </div>
+          </div>
+        </section>
+
+        <section className="mb-8 rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-900 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Central Intelligence Hub
+              </span>
+              <h2 className="mt-2.5 text-xl font-bold text-white">
+                AI Career Assistant &amp; Readiness Hub
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-slate-300">
+                View your Career Readiness Score, chat with your personalized AI
+                Career Assistant, explore role recommendations, and track your
+                action plan.
+              </p>
+            </div>
+
+            <Link
+              to="/career-assistant"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span>Open Career Overview</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                to: '/career-assistant',
+                label: 'Career Overview',
+                desc: 'Readiness score & profile completeness',
+                icon: LayoutGrid,
+              },
+              {
+                to: '/career-assistant/chat',
+                label: 'AI Career Chat',
+                desc: 'Ask contextual placement questions',
+                icon: Bot,
+              },
+              {
+                to: '/career-assistant/recommendations',
+                label: 'Recommendations',
+                desc: 'Evidence-based career role matches',
+                icon: Compass,
+              },
+              {
+                to: '/career-assistant/action-plan',
+                label: 'Action Plan',
+                desc: 'Prioritized steps & progress tracking',
+                icon: ListTodo,
+              },
+            ].map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition hover:border-indigo-500/50 hover:bg-slate-900"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 text-indigo-400" />
+                    <span className="text-sm font-semibold text-white">
+                      {item.label}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-400">{item.desc}</p>
+                </Link>
+              )
+            })}
           </div>
         </section>
 

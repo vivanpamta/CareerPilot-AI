@@ -258,3 +258,96 @@ export async function deleteMockInterview(interviewId) {
   const response = await apiClient.delete(`/interviews/${interviewId}`)
   return response.data
 }
+
+// Phase 6: AI Career Assistant & Guidance
+export async function fetchCareerProfile() {
+  const response = await apiClient.get('/career/profile')
+  return response.data
+}
+
+export async function fetchCareerReadiness() {
+  const response = await apiClient.get('/career/readiness')
+  return response.data
+}
+
+export async function generateCareerRecommendations() {
+  const response = await apiClient.post(
+    '/career/recommendations/generate',
+    {},
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchCareerRecommendations() {
+  const response = await apiClient.get('/career/recommendations')
+  return response.data
+}
+
+export async function fetchCareerRecommendationDetail(recommendationId) {
+  const response = await apiClient.get(
+    `/career/recommendations/${recommendationId}`
+  )
+  return response.data
+}
+
+export async function createChatConversation(title = null) {
+  const response = await apiClient.post('/career/chat/conversations', {
+    title,
+  })
+  return response.data
+}
+
+export async function fetchChatConversations() {
+  const response = await apiClient.get('/career/chat/conversations')
+  return response.data
+}
+
+export async function fetchChatConversation(conversationId) {
+  const response = await apiClient.get(
+    `/career/chat/conversations/${conversationId}`
+  )
+  return response.data
+}
+
+export async function sendChatMessage(conversationId, content) {
+  const response = await apiClient.post(
+    `/career/chat/conversations/${conversationId}/messages`,
+    { content },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function deleteChatConversation(conversationId) {
+  const response = await apiClient.delete(
+    `/career/chat/conversations/${conversationId}`
+  )
+  return response.data
+}
+
+export async function generateCareerActionPlan() {
+  const response = await apiClient.post(
+    '/career/action-plans/generate',
+    {},
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchCareerActionPlans() {
+  const response = await apiClient.get('/career/action-plans')
+  return response.data
+}
+
+export async function fetchCareerActionPlan(planId) {
+  const response = await apiClient.get(`/career/action-plans/${planId}`)
+  return response.data
+}
+
+export async function toggleCareerActionItem(itemId, isCompleted) {
+  const response = await apiClient.patch(`/career/action-items/${itemId}`, {
+    is_completed: isCompleted,
+  })
+  return response.data
+}

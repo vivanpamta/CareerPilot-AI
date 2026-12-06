@@ -2,6 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { PublicOnlyRoute } from './components/PublicOnlyRoute'
 import { AuthProvider } from './context/AuthContext'
+import { CareerActionPlan } from './pages/CareerActionPlan'
+import { CareerChat } from './pages/CareerChat'
+import { CareerOverview } from './pages/CareerOverview'
+import { CareerRecommendations } from './pages/CareerRecommendations'
 import { Dashboard } from './pages/Dashboard'
 import { Home } from './pages/Home'
 import { JobMatcher } from './pages/JobMatcher'
@@ -97,6 +101,38 @@ function App() {
             element={
               <ProtectedRoute>
                 <MockInterviewReport />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-assistant"
+            element={
+              <ProtectedRoute>
+                <CareerOverview />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-assistant/chat"
+            element={
+              <ProtectedRoute>
+                <CareerChat />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-assistant/recommendations"
+            element={
+              <ProtectedRoute>
+                <CareerRecommendations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-assistant/action-plan"
+            element={
+              <ProtectedRoute>
+                <CareerActionPlan />
               </ProtectedRoute>
             }
           />

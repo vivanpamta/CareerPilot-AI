@@ -14,6 +14,7 @@ import { useAuth } from '../context/useAuth'
 
 const NAV_LINKS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/career-assistant', label: 'Career Assistant', icon: Sparkles },
   { to: '/resume-analysis', label: 'Resume Analysis', icon: FileText },
   { to: '/job-matching', label: 'Job Matching', icon: Briefcase },
   { to: '/skill-gap', label: 'Skill Gap', icon: Compass },
@@ -71,7 +72,9 @@ export function AppHeader({ subtitle = 'Personal Career Workspace' }) {
           const isActive =
             location.pathname === item.to ||
             (item.to === '/mock-interviews' &&
-              location.pathname.startsWith('/mock-interviews'))
+              location.pathname.startsWith('/mock-interviews')) ||
+            (item.to === '/career-assistant' &&
+              location.pathname.startsWith('/career-assistant'))
           return (
             <Link
               key={item.to}

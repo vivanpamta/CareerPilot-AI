@@ -1,5 +1,12 @@
 """Database ORM models package."""
 
+from app.models.career_assistant import (
+    CareerActionItem,
+    CareerActionPlan,
+    CareerChatMessage,
+    CareerConversation,
+    CareerRecommendation,
+)
 from app.models.job_match import JobMatch
 from app.models.learning_roadmap import LearningRoadmap, RoadmapItem
 from app.models.mock_interview import (
@@ -12,6 +19,11 @@ from app.models.skill_gap import SkillGapAnalysis
 from app.models.user import User
 
 __all__ = [
+    "CareerActionItem",
+    "CareerActionPlan",
+    "CareerChatMessage",
+    "CareerConversation",
+    "CareerRecommendation",
     "InterviewAnswer",
     "InterviewQuestion",
     "JobMatch",
