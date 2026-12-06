@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   FileText,
   History,
   Info,
   Lightbulb,
   Loader2,
-  LogOut,
   Sparkles,
   Trash2,
   UploadCloud,
-  User as UserIcon,
   X,
 } from 'lucide-react'
 import {
@@ -24,7 +20,7 @@ import {
   fetchResumeHistory,
   getApiErrorMessage,
 } from '../api/client'
-import { useAuth } from '../context/useAuth'
+import { AppHeader } from '../components/AppHeader'
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx']
@@ -122,8 +118,6 @@ function TagGroup({ title, items, emptyText }) {
 }
 
 export function ResumeAnalyzer() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
   const fileInputRef = useRef(null)
 
   const [selectedFile, setSelectedFile] = useState(null)
@@ -137,11 +131,6 @@ export function ResumeAnalyzer() {
   const [successMessage, setSuccessMessage] = useState('')
   const [history, setHistory] = useState([])
   const [activeAnalysis, setActiveAnalysis] = useState(null)
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login', { replace: true })
-  }
 
   const refreshHistory = useCallback(async () => {
     setIsLoadingHistory(true)
@@ -295,49 +284,7 @@ export function ResumeAnalyzer() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-4">
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="text-lg font-semibold tracking-tight text-white">
-                  CareerPilot AI
-                </span>
-                <p className="text-xs text-slate-400">AI Resume Analyzer</p>
-              </div>
-            </Link>
-
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Dashboard</span>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-sm sm:flex">
-              <UserIcon className="h-4 w-4 text-indigo-400" />
-              <span className="font-medium text-slate-200">
-                {user?.full_name}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>Logout</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader subtitle="AI Resume Analyzer" />
 
       <main className="mx-auto max-w-6xl px-6 py-8">
         <div className="mb-6">

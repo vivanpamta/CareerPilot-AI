@@ -27,3 +27,18 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    job_matches = relationship(
+        "JobMatch",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    skill_gap_analyses = relationship(
+        "SkillGapAnalysis",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    learning_roadmaps = relationship(
+        "LearningRoadmap",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )

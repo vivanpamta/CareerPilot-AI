@@ -1,18 +1,21 @@
-"""Google Gemini AI integration for structured resume analysis."""
+"""Shared Google Gemini AI integration for structured JSON generation."""
 
 import json
+from typing import TypeVar
 from fastapi import HTTPException, status
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 from app.schemas.resume import ResumeAnalysisData
 
+T = TypeVar("T", bound=BaseModel)
+
 FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
 
-SYSTEM_PROMPT = """You are an objective, constructive career coach and ATS resume reviewer for B.Tech / early-career and experienced candidates.
+RESUME_SYSTEM_PROMPT = """You are an objective, constructive career coach and ATS resume reviewer for B.Tech / early-career and experienced candidates.
 Analyze ONLY the resume text provided by the user and return structured JSON matching the requested schema.
 
 Strict rules:
@@ -34,25 +37,23 @@ def _candidate_models() -> list[str]:
     return models
 
 
-def analyze_resume_with_gemini(resume_text: str) -> tuple[ResumeAnalysisData, str]:
-    """Send extracted resume text to Gemini and validate the structured JSON output."""
+def generate_structured_json(
+    *,
+    system_prompt: str,
+    user_prompt: str,
+    response_schema: type[T],
+    temperature: float = 0.2,
+) -> tuple[T, str]:
+    """Call Gemini with structured JSON output and validate with Pydantic."""
     if not settings.gemini_api_key:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI resume analysis service is not configured on the server.",
+            detail="AI analysis service is not configured on the server.",
         )
 
     client = genai.Client(
         api_key=settings.gemini_api_key,
         http_options=types.HttpOptions(timeout=35000),
-    )
-
-    user_prompt = (
-        "Evaluate the following extracted resume text and produce a complete, "
-        "accurate, structured analysis.\n\n"
-        "--- RESUME TEXT START ---\n"
-        f"{resume_text}\n"
-        "--- RESUME TEXT END ---"
     )
 
     response = None
@@ -66,10 +67,10 @@ def analyze_resume_with_gemini(resume_text: str) -> tuple[ResumeAnalysisData, st
                 model=model_name,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
+                    system_instruction=system_prompt,
                     response_mime_type="application/json",
-                    response_schema=ResumeAnalysisData,
-                    temperature=0.2,
+                    response_schema=response_schema,
+                    temperature=temperature,
                 ),
             )
             used_model = model_name
@@ -111,16 +112,33 @@ def analyze_resume_with_gemini(resume_text: str) -> tuple[ResumeAnalysisData, st
 
     try:
         if getattr(response, "parsed", None) is not None:
-            validated = ResumeAnalysisData.model_validate(response.parsed)
+            validated = response_schema.model_validate(response.parsed)
         elif getattr(response, "text", None):
             raw_json = json.loads(response.text)
-            validated = ResumeAnalysisData.model_validate(raw_json)
+            validated = response_schema.model_validate(raw_json)
         else:
             raise ValueError("Empty response from AI model.")
     except (ValidationError, ValueError, json.JSONDecodeError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service returned an unexpected format. Please try analyzing again.",
+            detail="The AI service returned an unexpected format. Please try again.",
         ) from exc
 
     return validated, used_model
+
+
+def analyze_resume_with_gemini(resume_text: str) -> tuple[ResumeAnalysisData, str]:
+    """Send extracted resume text to Gemini and validate the structured JSON output."""
+    user_prompt = (
+        "Evaluate the following extracted resume text and produce a complete, "
+        "accurate, structured analysis.\n\n"
+        "--- RESUME TEXT START ---\n"
+        f"{resume_text}\n"
+        "--- RESUME TEXT END ---"
+    )
+    return generate_structured_json(
+        system_prompt=RESUME_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        response_schema=ResumeAnalysisData,
+        temperature=0.2,
+    )

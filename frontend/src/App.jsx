@@ -4,9 +4,12 @@ import { PublicOnlyRoute } from './components/PublicOnlyRoute'
 import { AuthProvider } from './context/AuthContext'
 import { Dashboard } from './pages/Dashboard'
 import { Home } from './pages/Home'
+import { JobMatcher } from './pages/JobMatcher'
+import { LearningRoadmap } from './pages/LearningRoadmap'
 import { Login } from './pages/Login'
 import { Register } from './pages/Register'
 import { ResumeAnalyzer } from './pages/ResumeAnalyzer'
+import { SkillGapAnalyzer } from './pages/SkillGapAnalyzer'
 
 function App() {
   return (
@@ -43,6 +46,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <ResumeAnalyzer />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/job-matching"
+            element={
+              <ProtectedRoute>
+                <JobMatcher />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/skill-gap"
+            element={
+              <ProtectedRoute>
+                <SkillGapAnalyzer />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learning-roadmap"
+            element={
+              <ProtectedRoute>
+                <LearningRoadmap />
               </ProtectedRoute>
             }
           />

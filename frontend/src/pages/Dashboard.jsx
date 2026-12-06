@@ -1,31 +1,15 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Briefcase,
   Compass,
   FileText,
-  LayoutDashboard,
-  LogOut,
+  Map,
   MessageSquare,
   ShieldCheck,
-  Sparkles,
-  User as UserIcon,
 } from 'lucide-react'
+import { AppHeader } from '../components/AppHeader'
 import { useAuth } from '../context/useAuth'
-
-const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  {
-    id: 'resume',
-    label: 'Resume Analysis',
-    icon: FileText,
-    to: '/resume-analysis',
-  },
-  { id: 'jobs', label: 'Job Matching', icon: Briefcase },
-  { id: 'skills', label: 'Skill Gap Analysis', icon: Compass },
-  { id: 'interview', label: 'Mock Interviews', icon: MessageSquare },
-]
 
 const MODULES = [
   {
@@ -42,20 +26,35 @@ const MODULES = [
   {
     id: 'jobs',
     title: 'Job Matching',
-    badge: 'Planned for Phase 4',
-    active: false,
+    badge: 'Available Now',
+    active: true,
+    to: '/job-matching',
+    cta: 'Open Job Matcher',
     description:
-      'Compare your profile against target tech roles and view compatibility percentages based on your skills.',
+      'Compare your analyzed resume against any job description with a transparent weighted rubric and skill match breakdown.',
     icon: Briefcase,
   },
   {
     id: 'skills',
     title: 'Skill Gap Analysis',
-    badge: 'Planned for Phase 4',
-    active: false,
+    badge: 'Available Now',
+    active: true,
+    to: '/skill-gap',
+    cta: 'Open Skill Gap Analyzer',
     description:
-      'Identify missing technical competencies for your desired role with structured learning steps.',
+      'Evaluate your resume against predefined or custom career roles to identify missing skills, priorities, and project ideas.',
     icon: Compass,
+  },
+  {
+    id: 'roadmap',
+    title: 'Learning Roadmap',
+    badge: 'Available Now',
+    active: true,
+    to: '/learning-roadmap',
+    cta: 'Open Learning Roadmap',
+    description:
+      'Generate a 5-stage personalized study plan from your skill gaps and track completed items across sessions.',
+    icon: Map,
   },
   {
     id: 'interview',
@@ -69,14 +68,7 @@ const MODULES = [
 ]
 
 export function Dashboard() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const [activeNav, setActiveNav] = useState('overview')
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login', { replace: true })
-  }
+  const { user } = useAuth()
 
   const formattedJoinDate = user?.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, {
@@ -88,73 +80,7 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-lg font-semibold tracking-tight text-white">
-                CareerPilot AI
-              </span>
-              <p className="text-xs text-slate-400">Personal Career Workspace</p>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-sm sm:flex">
-              <UserIcon className="h-4 w-4 text-indigo-400" />
-              <span className="font-medium text-slate-200">
-                {user?.full_name}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>Logout</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-6 pb-3">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon
-            const isActive = activeNav === item.id
-            if (item.to) {
-              return (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-600/20 hover:text-white"
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{item.label}</span>
-                </Link>
-              )
-            }
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveNav(item.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  isActive
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      </header>
+      <AppHeader subtitle="Personal Career Workspace" />
 
       <main className="mx-auto max-w-6xl px-6 py-8">
         <section className="mb-8 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/50 p-7">
@@ -168,11 +94,11 @@ export function Dashboard() {
                 Welcome, {user?.full_name}
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-300">
-                Your CareerPilot AI workspace is ready. Start by uploading your
-                resume in the AI Resume Analysis module, or preview upcoming
-                career tools below.
+                Your CareerPilot AI workspace is ready. Analyze your resume,
+                check job compatibility, identify skill gaps, and follow your
+                personalized learning roadmap.
               </p>
-              <div className="mt-5">
+              <div className="mt-5 flex flex-wrap gap-3">
                 <Link
                   to="/resume-analysis"
                   className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
@@ -180,6 +106,13 @@ export function Dashboard() {
                   <FileText className="h-4 w-4" />
                   <span>Analyze Resume</span>
                   <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/job-matching"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
+                >
+                  <Briefcase className="h-4 w-4" />
+                  <span>Match a Job</span>
                 </Link>
               </div>
             </div>
@@ -195,25 +128,12 @@ export function Dashboard() {
         </section>
 
         <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
-              Career Preparation Modules
-            </h2>
-            {activeNav !== 'overview' && (
-              <button
-                type="button"
-                onClick={() => setActiveNav('overview')}
-                className="text-xs font-medium text-indigo-400 hover:text-indigo-300"
-              >
-                Show all modules
-              </button>
-            )}
-          </div>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-400">
+            Career Preparation Modules
+          </h2>
 
           <div className="grid gap-5 md:grid-cols-2">
-            {MODULES.filter(
-              (mod) => activeNav === 'overview' || mod.id === activeNav
-            ).map((mod) => {
+            {MODULES.map((mod) => {
               const Icon = mod.icon
               return (
                 <div
@@ -257,7 +177,7 @@ export function Dashboard() {
                       </Link>
                     ) : (
                       <span className="text-xs font-medium text-slate-500">
-                        Module placeholder — implementation starts in later phases
+                        Module placeholder — implementation starts in Phase 5
                       </span>
                     )}
                   </div>

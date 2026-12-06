@@ -64,6 +64,7 @@ export async function fetchCurrentUser() {
   return response.data
 }
 
+// Phase 3: Resume Analysis
 export async function analyzeResume(file) {
   const formData = new FormData()
   formData.append('file', file)
@@ -89,5 +90,108 @@ export async function fetchResumeAnalysis(analysisId) {
 
 export async function deleteResumeAnalysis(analysisId) {
   const response = await apiClient.delete(`/resume/${analysisId}`)
+  return response.data
+}
+
+// Phase 4A: Job Matching
+export async function matchJob({
+  resumeAnalysisId,
+  jobTitle,
+  companyName,
+  jobDescription,
+}) {
+  const response = await apiClient.post(
+    '/jobs/match',
+    {
+      resume_analysis_id: resumeAnalysisId,
+      job_title: jobTitle,
+      company_name: companyName || null,
+      job_description: jobDescription,
+    },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchJobMatchHistory() {
+  const response = await apiClient.get('/jobs/history')
+  return response.data
+}
+
+export async function fetchJobMatch(matchId) {
+  const response = await apiClient.get(`/jobs/${matchId}`)
+  return response.data
+}
+
+export async function deleteJobMatch(matchId) {
+  const response = await apiClient.delete(`/jobs/${matchId}`)
+  return response.data
+}
+
+// Phase 4B: Skill Gap Analysis
+export async function fetchPredefinedRoles() {
+  const response = await apiClient.get('/skills/roles')
+  return response.data
+}
+
+export async function analyzeSkillGap({
+  resumeAnalysisId,
+  targetRole,
+  isCustomRole,
+}) {
+  const response = await apiClient.post(
+    '/skills/analyze',
+    {
+      resume_analysis_id: resumeAnalysisId,
+      target_role: targetRole,
+      is_custom_role: Boolean(isCustomRole),
+    },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchSkillGapHistory() {
+  const response = await apiClient.get('/skills/history')
+  return response.data
+}
+
+export async function fetchSkillGapAnalysis(analysisId) {
+  const response = await apiClient.get(`/skills/${analysisId}`)
+  return response.data
+}
+
+// Phase 4C: Personalized Learning Roadmap
+export async function generateRoadmap({
+  skillGapAnalysisId,
+  resumeAnalysisId,
+  targetRole,
+}) {
+  const response = await apiClient.post(
+    '/roadmaps/generate',
+    {
+      skill_gap_analysis_id: skillGapAnalysisId || null,
+      resume_analysis_id: resumeAnalysisId || null,
+      target_role: targetRole || null,
+    },
+    { timeout: 60000 }
+  )
+  return response.data
+}
+
+export async function fetchRoadmaps() {
+  const response = await apiClient.get('/roadmaps')
+  return response.data
+}
+
+export async function fetchRoadmap(roadmapId) {
+  const response = await apiClient.get(`/roadmaps/${roadmapId}`)
+  return response.data
+}
+
+export async function toggleRoadmapItem(itemId, isCompleted) {
+  const response = await apiClient.patch(`/roadmaps/items/${itemId}`, {
+    is_completed: isCompleted,
+  })
   return response.data
 }
