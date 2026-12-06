@@ -33,9 +33,11 @@ from app.schemas.auth import (
 from app.schemas.interviews import (
     AnswerComponentScores,
     AnswerEvaluationAIOutput,
+    ConversationalTurnAIOutput,
     DeleteInterviewResponse,
     FinalInterviewReport,
     FinalReportAIOutput,
+    InteractionStyle,
     InterviewAnswerPublic,
     InterviewAnswerSubmitRequest,
     InterviewAnswerSubmitResponse,
@@ -45,6 +47,7 @@ from app.schemas.interviews import (
     InterviewStartRequest,
     InterviewSummaryResponse,
     QuestionGenerationAIOutput,
+    QuestionTurnType,
 )
 from app.schemas.jobs import (
     DeleteJobMatchResponse,
@@ -87,11 +90,13 @@ from app.schemas.skills import (
 __all__ = [
     "AnswerComponentScores",
     "AnswerEvaluationAIOutput",
+    "ConversationalTurnAIOutput",
     "DeleteInterviewResponse",
     "DeleteJobMatchResponse",
     "DeleteResumeAnalysisResponse",
     "FinalInterviewReport",
     "FinalReportAIOutput",
+    "InteractionStyle",
     "InterviewAnswerPublic",
     "InterviewAnswerSubmitRequest",
     "InterviewAnswerSubmitResponse",
@@ -109,6 +114,7 @@ __all__ = [
     "PREDEFINED_ROLES",
     "PartialSkillMatch",
     "QuestionGenerationAIOutput",
+    "QuestionTurnType",
     "ROADMAP_STAGES",
     "RecommendedProjectItem",
     "RegisterResponse",

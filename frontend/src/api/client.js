@@ -222,6 +222,7 @@ export async function startMockInterview({
   totalQuestions,
   resumeAnalysisId,
   jobDescription,
+  interactionStyle = 'standard',
 }) {
   const response = await apiClient.post(
     '/interviews/start',
@@ -232,6 +233,7 @@ export async function startMockInterview({
       total_questions: totalQuestions,
       resume_analysis_id: resumeAnalysisId || null,
       job_description: jobDescription || null,
+      interaction_style: interactionStyle,
     },
     { timeout: 60000 }
   )

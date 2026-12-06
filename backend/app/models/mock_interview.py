@@ -50,6 +50,18 @@ class MockInterview(Base):
         cascade="all, delete-orphan",
         order_by="InterviewQuestion.question_order, InterviewQuestion.id",
     )
+    conversation_state = relationship(
+        "InterviewConversationState",
+        back_populates="interview",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    turn_metadata_items = relationship(
+        "InterviewTurnMetadata",
+        back_populates="interview",
+        cascade="all, delete-orphan",
+        order_by="InterviewTurnMetadata.id",
+    )
 
 
 class InterviewQuestion(Base):
@@ -83,6 +95,13 @@ class InterviewQuestion(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    turn_metadata = relationship(
+        "InterviewTurnMetadata",
+        foreign_keys="[InterviewTurnMetadata.question_id]",
+        back_populates="question",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class InterviewAnswer(Base):
@@ -109,3 +128,79 @@ class InterviewAnswer(Base):
     )
 
     question = relationship("InterviewQuestion", back_populates="answer")
+
+
+class InterviewConversationState(Base):
+    """Companion session-level state for conversational mock interviews."""
+
+    __tablename__ = "interview_conversation_states"
+
+    id = Column(Integer, primary_key=True, index=True)
+    interview_id = Column(
+        Integer,
+        ForeignKey("mock_interviews.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    interaction_style = Column(String(30), default="standard", nullable=False)
+    current_difficulty = Column(String(30), nullable=False)
+    follow_up_streak = Column(Integer, default=0, nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    interview = relationship("MockInterview", back_populates="conversation_state")
+
+
+class InterviewTurnMetadata(Base):
+    """Companion per-question metadata tracking turn type, parent link, and transition."""
+
+    __tablename__ = "interview_turn_metadata"
+
+    id = Column(Integer, primary_key=True, index=True)
+    interview_id = Column(
+        Integer,
+        ForeignKey("mock_interviews.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_id = Column(
+        Integer,
+        ForeignKey("interview_questions.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    parent_question_id = Column(
+        Integer,
+        ForeignKey("interview_questions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    turn_type = Column(String(40), default="primary", nullable=False)
+    interviewer_transition = Column(Text, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    interview = relationship("MockInterview", back_populates="turn_metadata_items")
+    question = relationship(
+        "InterviewQuestion",
+        foreign_keys=[question_id],
+        back_populates="turn_metadata",
+    )
+    parent_question = relationship(
+        "InterviewQuestion",
+        foreign_keys=[parent_question_id],
+    )

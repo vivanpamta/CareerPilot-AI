@@ -1,7 +1,7 @@
 """AI Mock Interview API route handlers."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models.mock_interview import MockInterview
@@ -20,6 +20,7 @@ from app.services.interview_service import (
     start_mock_interview,
     submit_interview_answer,
     to_interview_detail,
+    to_interview_summary,
 )
 
 router = APIRouter(prefix="/interviews", tags=["Mock Interviews"])
@@ -76,11 +77,12 @@ def get_interview_history(
     """Return all mock interviews belonging to the authenticated user."""
     records = (
         db.query(MockInterview)
+        .options(selectinload(MockInterview.conversation_state))
         .filter(MockInterview.user_id == current_user.id)
         .order_by(MockInterview.created_at.desc(), MockInterview.id.desc())
         .all()
     )
-    return [InterviewSummaryResponse.model_validate(item) for item in records]
+    return [to_interview_summary(item) for item in records]
 
 
 @router.get("/{interview_id}", response_model=InterviewDetailResponse)

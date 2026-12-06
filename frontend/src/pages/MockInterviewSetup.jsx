@@ -82,6 +82,7 @@ export function MockInterviewSetup() {
   const [useCustomRole, setUseCustomRole] = useState(false)
   const [customRoleInput, setCustomRoleInput] = useState('')
   const [interviewMode, setInterviewMode] = useState('text')
+  const [interactionStyle, setInteractionStyle] = useState('conversational')
   const [interviewType, setInterviewType] = useState('Technical')
   const [difficulty, setDifficulty] = useState('Intermediate')
   const [totalQuestions, setTotalQuestions] = useState(5)
@@ -155,6 +156,7 @@ export function MockInterviewSetup() {
         totalQuestions: Number(totalQuestions),
         resumeAnalysisId: selectedResumeId ? Number(selectedResumeId) : null,
         jobDescription: jobDescription.trim() || null,
+        interactionStyle,
       })
       navigate(
         interviewMode === 'voice'
@@ -330,6 +332,58 @@ export function MockInterviewSetup() {
                     will still work cleanly during the session.
                   </p>
                 )}
+              </div>
+
+              <div>
+                <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
+                  Interview Style
+                </span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    data-testid="style-select-conversational"
+                    onClick={() => setInteractionStyle('conversational')}
+                    aria-pressed={interactionStyle === 'conversational'}
+                    className={`rounded-2xl border p-3.5 text-left transition ${
+                      interactionStyle === 'conversational'
+                        ? 'border-indigo-500 bg-[var(--accent-soft)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[var(--text-primary)]">
+                        Conversational AI
+                      </span>
+                      <span className="rounded-full border border-indigo-500/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                        Adaptive
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Dynamic follow-up questions, clarifications, practical
+                      examples, and adaptive difficulty based on your answers.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="style-select-standard"
+                    onClick={() => setInteractionStyle('standard')}
+                    aria-pressed={interactionStyle === 'standard'}
+                    className={`rounded-2xl border p-3.5 text-left transition ${
+                      interactionStyle === 'standard'
+                        ? 'border-indigo-500 bg-[var(--accent-soft)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    <span className="text-sm font-bold text-[var(--text-primary)]">
+                      Standard Q&amp;A
+                    </span>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Sequential questions at fixed session difficulty with
+                      detailed per-question rubric feedback after every answer.
+                    </p>
+                  </button>
+                </div>
               </div>
 
               <div className="grid gap-5 md:grid-cols-2">
@@ -580,6 +634,11 @@ export function MockInterviewSetup() {
                         >
                           {badge.label}
                         </span>
+                        {item.interaction_style === 'conversational' && (
+                          <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                            Conversational
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 text-xs text-[var(--text-muted)]">
                         {item.interview_type} • {item.difficulty} •{' '}

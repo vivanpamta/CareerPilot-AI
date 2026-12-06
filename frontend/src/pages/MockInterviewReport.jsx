@@ -14,6 +14,10 @@ import {
 } from 'lucide-react'
 import { fetchInterviewDetail, getApiErrorMessage } from '../api/client'
 import { WorkspaceShell } from '../components/WorkspaceShell'
+import {
+  formatDifficultyLabel,
+  getTurnTypeMeta,
+} from '../components/interview/interviewLabels'
 import { ScoreBarChart, ScoreRing } from '../components/ui/DataVisuals'
 import { Card, LoadingState } from '../components/ui/PagePrimitives'
 import { getScoreTone } from '../components/ui/themeTones'
@@ -184,6 +188,48 @@ export function MockInterviewReport() {
         <ScoreBarChart items={categoryItems} />
       </Card>
 
+      {(report.primary_questions_count !== null ||
+        report.follow_up_questions_count !== null ||
+        report.conversational_summary) && (
+        <Card className="mb-6" padding="p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Conversational Depth &amp; Adaptive Flow
+            </h2>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-semibold text-[var(--text-secondary)]">
+                Primary: {report.primary_questions_count ?? 0}
+              </span>
+              <span className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 font-semibold text-[var(--accent-text)]">
+                Follow-Ups: {report.follow_up_questions_count ?? 0}
+              </span>
+            </div>
+          </div>
+
+          {report.difficulty_progression?.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-semibold text-[var(--text-muted)]">
+                Difficulty Progression:
+              </span>
+              {report.difficulty_progression.map((lvl, idx) => (
+                <span
+                  key={`diff-${idx}`}
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-medium text-[var(--text-secondary)]"
+                >
+                  Q{idx + 1}: {formatDifficultyLabel(lvl)}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {report.conversational_summary && (
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+              {report.conversational_summary}
+            </p>
+          )}
+        </Card>
+      )}
+
       <div className="mb-6 grid gap-5 md:grid-cols-2">
         <Card padding="p-5">
           <h3 className="mb-2 text-sm font-bold text-[var(--text-primary)]">
@@ -279,9 +325,28 @@ export function MockInterviewReport() {
               <Card key={q.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-text)]">
-                      Question {q.question_order} • {q.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-text)]">
+                        Question {q.question_order} • {q.category}
+                      </span>
+                      {q.turn_type && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            getTurnTypeMeta(q.turn_type).badgeClass
+                          }`}
+                        >
+                          {getTurnTypeMeta(q.turn_type).label}
+                        </span>
+                      )}
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                        {formatDifficultyLabel(q.difficulty)}
+                      </span>
+                    </div>
+                    {q.interviewer_transition && (
+                      <p className="mt-1.5 text-xs italic text-[var(--text-muted)]">
+                        Interviewer transition: &ldquo;{q.interviewer_transition}&rdquo;
+                      </p>
+                    )}
                     <h3 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
                       {q.question_text}
                     </h3>

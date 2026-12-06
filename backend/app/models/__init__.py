@@ -11,7 +11,9 @@ from app.models.job_match import JobMatch
 from app.models.learning_roadmap import LearningRoadmap, RoadmapItem
 from app.models.mock_interview import (
     InterviewAnswer,
+    InterviewConversationState,
     InterviewQuestion,
+    InterviewTurnMetadata,
     MockInterview,
 )
 from app.models.resume_analysis import ResumeAnalysis
@@ -25,7 +27,9 @@ __all__ = [
     "CareerConversation",
     "CareerRecommendation",
     "InterviewAnswer",
+    "InterviewConversationState",
     "InterviewQuestion",
+    "InterviewTurnMetadata",
     "JobMatch",
     "LearningRoadmap",
     "MockInterview",

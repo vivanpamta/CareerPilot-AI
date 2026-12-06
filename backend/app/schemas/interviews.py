@@ -8,6 +8,14 @@ InterviewType = Literal["Technical", "HR / Behavioral", "Mixed"]
 InterviewDifficulty = Literal["Beginner", "Intermediate", "Advanced"]
 InterviewQuestionCount = Literal[5, 10, 15]
 InterviewStatus = Literal["in_progress", "completed", "ended_early"]
+InteractionStyle = Literal["standard", "conversational"]
+QuestionTurnType = Literal[
+    "primary",
+    "follow_up",
+    "clarification",
+    "example",
+    "deeper_probe",
+]
 
 
 class InterviewStartRequest(BaseModel):
@@ -19,6 +27,7 @@ class InterviewStartRequest(BaseModel):
     total_questions: InterviewQuestionCount
     resume_analysis_id: int | None = Field(default=None, gt=0)
     job_description: str | None = Field(default=None, max_length=12000)
+    interaction_style: InteractionStyle = "standard"
 
     @field_validator("role")
     @classmethod
@@ -97,6 +106,17 @@ class FinalReportAIOutput(BaseModel):
     improvement_recommendations: list[str] = Field(default_factory=list)
     suggested_topics_to_revise: list[str] = Field(default_factory=list)
     recommended_next_practice_steps: list[str] = Field(default_factory=list)
+    conversational_summary: str | None = None
+
+
+class ConversationalTurnAIOutput(BaseModel):
+    """Combined single-call Gemini output evaluating answer and selecting next turn."""
+
+    evaluation: AnswerEvaluationAIOutput
+    interviewer_transition: str = Field(..., min_length=2, max_length=600)
+    turn_type: str = Field(..., min_length=2, max_length=40)
+    recommended_difficulty: str = Field(..., min_length=2, max_length=30)
+    next_question: QuestionGenerationAIOutput
 
 
 class InterviewQuestionPublic(BaseModel):
@@ -110,6 +130,9 @@ class InterviewQuestionPublic(BaseModel):
     category: str
     difficulty: str
     optional_hint: str | None
+    turn_type: str = "primary"
+    parent_question_id: int | None = None
+    interviewer_transition: str | None = None
 
 
 class InterviewAnswerPublic(BaseModel):
@@ -148,6 +171,10 @@ class FinalInterviewReport(BaseModel):
     improvement_recommendations: list[str]
     suggested_topics_to_revise: list[str]
     recommended_next_practice_steps: list[str]
+    primary_questions_count: int | None = None
+    follow_up_questions_count: int | None = None
+    difficulty_progression: list[str] | None = None
+    conversational_summary: str | None = None
 
 
 class InterviewSummaryResponse(BaseModel):
@@ -167,6 +194,9 @@ class InterviewSummaryResponse(BaseModel):
     model_used: str
     created_at: datetime
     completed_at: datetime | None
+    interaction_style: str = "standard"
+    current_difficulty: str | None = None
+    follow_up_streak: int = 0
 
 
 class InterviewDetailResponse(InterviewSummaryResponse):

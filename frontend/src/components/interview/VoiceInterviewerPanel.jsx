@@ -1,6 +1,7 @@
 import { Bot, HelpCircle, Lightbulb, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { Card } from '../ui/PagePrimitives'
 import { AudioWaveform } from './AudioWaveform'
+import { formatDifficultyLabel, getTurnTypeMeta } from './interviewLabels'
 
 export function VoiceInterviewerPanel({
   question,
@@ -122,9 +123,23 @@ export function VoiceInterviewerPanel({
 
       <div className="mt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-            Category: {question.category}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+              Category: {question.category}
+            </span>
+            {question.turn_type && (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  getTurnTypeMeta(question.turn_type).badgeClass
+                }`}
+              >
+                {getTurnTypeMeta(question.turn_type).label}
+              </span>
+            )}
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+              {formatDifficultyLabel(question.difficulty)}
+            </span>
+          </div>
 
           {question.optional_hint && (
             <button
@@ -137,6 +152,15 @@ export function VoiceInterviewerPanel({
             </button>
           )}
         </div>
+
+        {question.interviewer_transition && (
+          <div
+            data-testid="voice-interviewer-transition"
+            className="mb-3 rounded-xl border border-indigo-500/20 bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm italic text-[var(--text-secondary)]"
+          >
+            &ldquo;{question.interviewer_transition}&rdquo;
+          </div>
+        )}
 
         <h2 className="text-lg font-semibold leading-relaxed text-[var(--text-primary)] sm:text-xl">
           {question.question_text}

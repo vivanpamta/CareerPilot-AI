@@ -24,7 +24,12 @@ import {
   submitInterviewAnswer,
 } from '../api/client'
 import { WorkspaceShell } from '../components/WorkspaceShell'
+import { ConversationThread } from '../components/interview/ConversationThread'
 import { VoiceInterviewerPanel } from '../components/interview/VoiceInterviewerPanel'
+import {
+  formatDifficultyLabel,
+  getTurnTypeMeta,
+} from '../components/interview/interviewLabels'
 import {
   AlertBanner,
   Card,
@@ -56,6 +61,13 @@ function formatDuration(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
+function buildSpokenQuestionPrompt(question) {
+  if (!question) return ''
+  const transition = (question.interviewer_transition || '').trim()
+  const qText = (question.question_text || '').trim()
+  return transition ? `${transition} ${qText}` : qText
+}
+
 export function MockInterviewLive() {
   const { interviewId } = useParams()
   const navigate = useNavigate()
@@ -64,6 +76,7 @@ export function MockInterviewLive() {
 
   const [session, setSession] = useState(null)
   const [currentQuestion, setCurrentQuestion] = useState(null)
+  const [completedTurns, setCompletedTurns] = useState([])
   const [answerText, setAnswerText] = useState('')
   const [showHint, setShowHint] = useState(false)
 
@@ -101,6 +114,9 @@ export function MockInterviewLive() {
         }
         setSession(detail)
         setCurrentQuestion(detail.current_question)
+        setCompletedTurns(
+          (detail.questions || []).filter((q) => q.answer !== null)
+        )
       })
       .catch((err) => {
         if (!active) return
@@ -117,24 +133,22 @@ export function MockInterviewLive() {
     }
   }, [interviewId, navigate])
 
-  // Auto-read each active question once in Voice Mode
+  // Auto-read each active question (and interviewer transition) once in Voice Mode
   useEffect(() => {
     if (!isVoiceMode || submittedEval || !currentQuestion?.id) return
     const qId = currentQuestion.id
     if (lastAutoSpokenQuestionIdRef.current === qId) return
     lastAutoSpokenQuestionIdRef.current = qId
-    speakQuestion(currentQuestion.question_text)
+    speakQuestion(buildSpokenQuestionPrompt(currentQuestion))
 
     return () => {
-      // Allow StrictMode re-invocation on mount to speak after fake unmount
       if (lastAutoSpokenQuestionIdRef.current === qId) {
         lastAutoSpokenQuestionIdRef.current = null
       }
     }
   }, [
     isVoiceMode,
-    currentQuestion?.id,
-    currentQuestion?.question_text,
+    currentQuestion,
     submittedEval,
     speakQuestion,
   ])
@@ -172,7 +186,7 @@ export function MockInterviewLive() {
   const handleReplayQuestion = () => {
     if (!currentQuestion?.question_text || isSubmitting) return
     abortListening()
-    speakQuestion(currentQuestion.question_text)
+    speakQuestion(buildSpokenQuestionPrompt(currentQuestion))
   }
 
   const handleSubmitAnswer = async (event) => {
@@ -202,18 +216,47 @@ export function MockInterviewLive() {
         answerText: cleaned,
       })
 
-      setSubmittedEval(res.evaluation)
-      setPendingNextQuestion(res.next_question)
-      setIsSessionComplete(res.status !== 'in_progress')
+      const isConversationalSession =
+        session?.interaction_style === 'conversational'
+
+      const finishedTurn = {
+        ...currentQuestion,
+        answer: res.evaluation,
+      }
+
       setSession((prev) =>
         prev
           ? {
               ...prev,
               status: res.status,
               answered_questions: res.answered_questions,
+              current_difficulty: res.next_question
+                ? res.next_question.difficulty
+                : prev.current_difficulty,
             }
           : prev
       )
+
+      if (isConversationalSession) {
+        setCompletedTurns((prev) => [...prev, finishedTurn])
+        if (res.status === 'in_progress' && res.next_question) {
+          setCurrentQuestion(res.next_question)
+          setPendingNextQuestion(null)
+          setSubmittedEval(null)
+          setAnswerText('')
+          setShowHint(false)
+          clearMicError()
+          clearSpeechNotice()
+        } else {
+          setSubmittedEval(res.evaluation)
+          setPendingNextQuestion(null)
+          setIsSessionComplete(true)
+        }
+      } else {
+        setSubmittedEval(res.evaluation)
+        setPendingNextQuestion(res.next_question)
+        setIsSessionComplete(res.status !== 'in_progress')
+      }
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Failed to evaluate your answer.')
@@ -288,12 +331,15 @@ export function MockInterviewLive() {
     )
   }
 
+  const isConversational = session.interaction_style === 'conversational'
   const progressPct = Math.round(
     (session.answered_questions / session.total_questions) * 100
   )
   const evalTone = submittedEval
     ? getScoreTone(submittedEval.overall_score)
     : null
+  const activeTurnMeta = getTurnTypeMeta(currentQuestion.turn_type)
+  const activeDifficulty = currentQuestion.difficulty || session.current_difficulty || session.difficulty
 
   return (
     <WorkspaceShell subtitle={subtitle} maxWidthClass="max-w-4xl">
@@ -314,11 +360,22 @@ export function MockInterviewLive() {
                   </>
                 )}
               </span>
+              {isConversational && (
+                <span
+                  data-testid="live-conversational-badge"
+                  className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-xs font-semibold text-violet-700 dark:text-violet-300"
+                >
+                  Conversational AI
+                </span>
+              )}
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                 {session.interview_type}
               </span>
-              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-                {session.difficulty}
+              <span
+                data-testid="live-current-difficulty"
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                {formatDifficultyLabel(activeDifficulty)}
               </span>
             </div>
             <h1 className="mt-2 text-xl font-bold text-[var(--text-primary)]">
@@ -395,50 +452,75 @@ export function MockInterviewLive() {
 
       <AlertBanner type="error" message={errorMessage} />
 
-      {isVoiceMode ? (
-        <VoiceInterviewerPanel
-          question={currentQuestion}
-          isSpeaking={speech.isSpeaking}
-          isListening={mic.isListening}
-          isSubmitting={isSubmitting}
-          ttsSupported={speech.isSupported}
-          selectedVoiceName={speech.selectedVoiceName}
-          speechNotice={speech.speechNotice}
-          showHint={showHint}
-          onToggleHint={() => setShowHint((prev) => !prev)}
-          onReplayQuestion={handleReplayQuestion}
-          onStopSpeaking={() => speech.stop()}
-        />
-      ) : (
-        <Card className="mb-6">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-              Category: {currentQuestion.category}
-            </span>
+      {isConversational && completedTurns.length > 0 && !submittedEval && (
+        <ConversationThread turns={completedTurns} />
+      )}
 
-            {currentQuestion.optional_hint && !submittedEval && (
-              <button
-                type="button"
-                onClick={() => setShowHint((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                <span>{showHint ? 'Hide Hint' : 'Need a Hint?'}</span>
-              </button>
-            )}
-          </div>
+      {!submittedEval && (
+        isVoiceMode ? (
+          <VoiceInterviewerPanel
+            question={currentQuestion}
+            isSpeaking={speech.isSpeaking}
+            isListening={mic.isListening}
+            isSubmitting={isSubmitting}
+            ttsSupported={speech.isSupported}
+            selectedVoiceName={speech.selectedVoiceName}
+            speechNotice={speech.speechNotice}
+            showHint={showHint}
+            onToggleHint={() => setShowHint((prev) => !prev)}
+            onReplayQuestion={handleReplayQuestion}
+            onStopSpeaking={() => speech.stop()}
+          />
+        ) : (
+          <Card className="mb-6">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+                  Category: {currentQuestion.category}
+                </span>
+                {isConversational && (
+                  <span
+                    data-testid="active-turn-type"
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${activeTurnMeta.badgeClass}`}
+                  >
+                    {activeTurnMeta.label}
+                  </span>
+                )}
+              </div>
 
-          <h2 className="text-lg font-semibold leading-relaxed text-[var(--text-primary)] sm:text-xl">
-            {currentQuestion.question_text}
-          </h2>
-
-          {showHint && currentQuestion.optional_hint && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-indigo-500/25 bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--text-secondary)]">
-              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
-              <span>{currentQuestion.optional_hint}</span>
+              {currentQuestion.optional_hint && (
+                <button
+                  type="button"
+                  onClick={() => setShowHint((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                  <span>{showHint ? 'Hide Hint' : 'Need a Hint?'}</span>
+                </button>
+              )}
             </div>
-          )}
-        </Card>
+
+            {isConversational && currentQuestion.interviewer_transition && (
+              <div
+                data-testid="text-interviewer-transition"
+                className="mb-3 rounded-xl border border-indigo-500/20 bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm italic text-[var(--text-secondary)]"
+              >
+                &ldquo;{currentQuestion.interviewer_transition}&rdquo;
+              </div>
+            )}
+
+            <h2 className="text-lg font-semibold leading-relaxed text-[var(--text-primary)] sm:text-xl">
+              {currentQuestion.question_text}
+            </h2>
+
+            {showHint && currentQuestion.optional_hint && (
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-indigo-500/25 bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--text-secondary)]">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                <span>{currentQuestion.optional_hint}</span>
+              </div>
+            )}
+          </Card>
+        )
       )}
 
       {!submittedEval ? (
@@ -584,7 +666,11 @@ export function MockInterviewLive() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Evaluating Answer...</span>
+                    <span>
+                      {isConversational
+                        ? 'Evaluating & Thinking Next...'
+                        : 'Evaluating Answer...'}
+                    </span>
                   </>
                 ) : (
                   <>
