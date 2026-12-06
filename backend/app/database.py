@@ -1,4 +1,4 @@
-"""Database engine, session, and base model configuration."""
+"""Database engine, session, and initialization helpers."""
 
 from collections.abc import Generator
 from sqlalchemy import create_engine, text
@@ -22,6 +22,13 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def init_db() -> None:
+    """Import ORM models and create any missing database tables."""
+    from app.models import user  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
 
 
 def check_database_connection() -> bool:
