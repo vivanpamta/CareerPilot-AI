@@ -1,9 +1,11 @@
-# Environment variables
+# Environment variables & secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
-# Python virtual environments & caches
+# Python virtual environments, caches & test coverage
 venv/
 .venv/
 env/
@@ -11,6 +13,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.coverage
+htmlcov/
+coverage/
 
 # Node.js & Frontend build outputs
 node_modules/
@@ -19,12 +24,31 @@ dist-ssr/
 *.local
 .vite/
 
-# Database files
+# Database files, SQLite journals & local backups
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+backups/
+*.bak
 
-# Logs & OS files
+# Editor directories, temp files, logs & OS artifacts
+.vscode/
+.idea/
 *.log
+*.tmp
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
+test-results/
+playwright-report/
