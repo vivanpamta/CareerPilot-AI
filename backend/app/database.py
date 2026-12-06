@@ -1,0 +1,31 @@
+"""Database engine, session, and base model configuration."""
+
+from collections.abc import Generator
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
+
+from app.config import settings
+
+connect_args = (
+    {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+)
+
+engine = create_engine(settings.database_url, connect_args=connect_args)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Yield a database session and ensure it is closed after the request."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def check_database_connection() -> bool:
+    """Run a lightweight query to verify that the SQLite database responds."""
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+    return True
