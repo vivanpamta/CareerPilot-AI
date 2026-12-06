@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Compass,
@@ -77,6 +77,8 @@ function SkillItemCard({ title, items, emptyText, accentClass }) {
 
 export function SkillGapAnalyzer() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const navState = location.state || null
 
   const [resumes, setResumes] = useState([])
   const [roles, setRoles] = useState(FALLBACK_ROLES)
@@ -113,9 +115,26 @@ export function SkillGapAnalyzer() {
         if (resumeItems.length > 0) {
           setSelectedResumeId(String(resumeItems[0].id))
         }
-        if (Array.isArray(roleItems) && roleItems.length > 0) {
-          setRoles(roleItems)
-          setSelectedRole(roleItems[0])
+        const validRoles =
+          Array.isArray(roleItems) && roleItems.length > 0
+            ? roleItems
+            : FALLBACK_ROLES
+        setRoles(validRoles)
+
+        const prefillRole = (navState?.prefillRole || '').trim()
+        if (prefillRole) {
+          const matched = validRoles.find(
+            (r) => r.toLowerCase() === prefillRole.toLowerCase()
+          )
+          if (matched) {
+            setSelectedRole(matched)
+            setUseCustomRole(false)
+          } else {
+            setUseCustomRole(true)
+            setCustomRoleInput(prefillRole)
+          }
+        } else {
+          setSelectedRole(validRoles[0])
         }
         setHistory(gapItems)
         if (gapItems.length > 0) {
@@ -136,7 +155,7 @@ export function SkillGapAnalyzer() {
     return () => {
       active = false
     }
-  }, [])
+  }, [navState])
 
   const handleAnalyze = async (event) => {
     event.preventDefault()

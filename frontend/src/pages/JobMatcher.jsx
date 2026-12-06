@@ -1,24 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
+  Bookmark,
+  BookmarkCheck,
   Briefcase,
   CheckCircle2,
   FileText,
   History,
   Info,
   Lightbulb,
+  Link2,
   Loader2,
   Sparkles,
   Trash2,
   XCircle,
 } from 'lucide-react'
 import {
+  createApplication,
   deleteJobMatch,
   fetchJobMatch,
   fetchJobMatchHistory,
   fetchResumeHistory,
   getApiErrorMessage,
   matchJob,
+  updateApplication,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { WorkspaceShell } from '../components/WorkspaceShell'
@@ -106,6 +111,9 @@ function ListSection({ title, items, emptyText, icon: Icon, iconClass }) {
 }
 
 export function JobMatcher() {
+  const location = useLocation()
+  const navState = location.state || null
+
   const [resumes, setResumes] = useState([])
   const [history, setHistory] = useState([])
   const [activeMatch, setActiveMatch] = useState(null)
@@ -114,6 +122,9 @@ export function JobMatcher() {
   const [jobTitle, setJobTitle] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [jobDescription, setJobDescription] = useState('')
+  const [targetApplicationId, setTargetApplicationId] = useState(null)
+  const [savedAppRecord, setSavedAppRecord] = useState(null)
+  const [isSavingTracker, setIsSavingTracker] = useState(false)
 
   const [isLoadingInit, setIsLoadingInit] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -134,9 +145,28 @@ export function JobMatcher() {
       .then(async ([resumeItems, matchItems]) => {
         if (!active) return
         setResumes(resumeItems)
-        if (resumeItems.length > 0) {
+        if (
+          navState?.prefillResumeId &&
+          resumeItems.some((r) => String(r.id) === String(navState.prefillResumeId))
+        ) {
+          setSelectedResumeId(String(navState.prefillResumeId))
+        } else if (resumeItems.length > 0) {
           setSelectedResumeId(String(resumeItems[0].id))
         }
+
+        if (navState?.prefillJobTitle) {
+          setJobTitle(String(navState.prefillJobTitle))
+        }
+        if (navState?.prefillCompanyName) {
+          setCompanyName(String(navState.prefillCompanyName))
+        }
+        if (navState?.prefillJobDescription) {
+          setJobDescription(String(navState.prefillJobDescription))
+        }
+        if (navState?.applicationId) {
+          setTargetApplicationId(navState.applicationId)
+        }
+
         setHistory(matchItems)
         if (matchItems.length > 0) {
           const detail = await fetchJobMatch(matchItems[0].id)
@@ -155,7 +185,7 @@ export function JobMatcher() {
     return () => {
       active = false
     }
-  }, [])
+  }, [navState])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -186,6 +216,7 @@ export function JobMatcher() {
         jobDescription: jobDescription.trim(),
       })
       setActiveMatch(result)
+      setSavedAppRecord(null)
       setSuccessMessage(
         `Completed compatibility analysis for "${result.job_title}".`
       )
@@ -206,6 +237,7 @@ export function JobMatcher() {
     try {
       const detail = await fetchJobMatch(matchId)
       setActiveMatch(detail)
+      setSavedAppRecord(null)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Failed to load saved job match.')
@@ -240,6 +272,46 @@ export function JobMatcher() {
       )
     } finally {
       setDeletingMatchId(null)
+    }
+  }
+
+  const handleSaveOrLinkApplication = async () => {
+    if (!activeMatch || isSavingTracker) return
+    setErrorMessage('')
+    setSuccessMessage('')
+    setIsSavingTracker(true)
+    try {
+      if (targetApplicationId) {
+        const updated = await updateApplication(targetApplicationId, {
+          job_match_id: activeMatch.id,
+          resume_analysis_id: activeMatch.resume_analysis_id || null,
+        })
+        setSavedAppRecord(updated)
+        setSuccessMessage(
+          `Linked AI Job Match (${activeMatch.overall_score}/100) to application "${updated.job_title}".`
+        )
+      } else {
+        const created = await createApplication({
+          job_title: activeMatch.job_title,
+          company_name: activeMatch.company_name || 'Target Employer',
+          job_description: activeMatch.job_description,
+          resume_analysis_id: activeMatch.resume_analysis_id || null,
+          job_match_id: activeMatch.id,
+          source: 'job_match',
+          status: 'saved',
+          priority: 'medium',
+        })
+        setSavedAppRecord(created)
+        setSuccessMessage(
+          `Saved "${created.job_title}" with AI Job Match to your Application Tracker.`
+        )
+      }
+    } catch (error) {
+      setErrorMessage(
+        getApiErrorMessage(error, 'Could not save or link application.')
+      )
+    } finally {
+      setIsSavingTracker(false)
     }
   }
 
@@ -519,9 +591,44 @@ export function JobMatcher() {
                   </div>
                 </div>
 
-                <div className="cp-card-subtle mt-5 flex items-start gap-2.5 p-3 text-xs text-[var(--text-muted)]">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{analysis.disclaimer}</span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {savedAppRecord ? (
+                      <Link
+                        to={`/applications/${savedAppRecord.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                      >
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                        <span>View Linked Application</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="jobmatcher-save-tracker-btn"
+                        onClick={handleSaveOrLinkApplication}
+                        disabled={isSavingTracker}
+                        className="cp-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                      >
+                        {isSavingTracker ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : targetApplicationId ? (
+                          <Link2 className="h-3.5 w-3.5 text-indigo-500" />
+                        ) : (
+                          <Bookmark className="h-3.5 w-3.5 text-indigo-500" />
+                        )}
+                        <span>
+                          {targetApplicationId
+                            ? `Link Match to Application #${targetApplicationId}`
+                            : 'Save to Application Tracker'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-start gap-2 text-xs text-[var(--text-muted)]">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{analysis.disclaimer}</span>
+                  </div>
                 </div>
               </Card>
 

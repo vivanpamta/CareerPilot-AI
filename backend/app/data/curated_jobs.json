@@ -1,0 +1,98 @@
+{
+  "catalog_name": "CareerPilot Verified Early-Career Portals",
+  "verified_at": "2026-12-06T00:00:00Z",
+  "note": "Curated directory of verified official early-career and student portals. Confirm active openings directly on the official employer portal.",
+  "listings": [
+    {
+      "external_job_id": "curated-google-students-swe",
+      "title": "Software Engineering Early Career & Internship Track (Official Portal)",
+      "company_name": "Google (Official Students Portal)",
+      "location": "Bengaluru / Hyderabad, India & Global",
+      "work_mode": "hybrid",
+      "job_type": "internship",
+      "experience_level": "internship",
+      "salary_text": null,
+      "apply_url": "https://careers.google.com/students/",
+      "tags": ["Python", "Java", "C++", "Data Structures", "Algorithms", "Distributed Systems", "SQL"],
+      "description": "Verified official portal directory entry (not an active individual vacancy). Visit Google Careers Students Portal to browse live STEP, Software Engineering Intern, and University Graduate openings using Python, Java, C++, data structures, algorithms, and backend or cloud engineering fundamentals. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-microsoft-early-profession",
+      "title": "Early in Profession Software & Cloud Engineering Track (Official Portal)",
+      "company_name": "Microsoft (Early in Profession Portal)",
+      "location": "Hyderabad / Bengaluru / Noida, India & Global",
+      "work_mode": "hybrid",
+      "job_type": "full_time",
+      "experience_level": "entry",
+      "salary_text": null,
+      "apply_url": "https://careers.microsoft.com/v2/global/en/early-in-profession.html",
+      "tags": ["C#", "Python", "TypeScript", "Azure", "SQL", "REST API", "Git", "Testing"],
+      "description": "Verified official portal directory entry (not an active individual vacancy). Visit Microsoft Early in Profession Portal to review current University Graduate and entry-level SWE roles spanning cloud backends, APIs, databases, and full-stack software engineering. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-microsoft-explore",
+      "title": "Explore Microsoft Undergraduate Engineering Program (Official Portal)",
+      "company_name": "Microsoft (Explore Program)",
+      "location": "India & Global Locations",
+      "work_mode": "hybrid",
+      "job_type": "internship",
+      "experience_level": "internship",
+      "salary_text": null,
+      "apply_url": "https://careers.microsoft.com/v2/global/en/explore-microsoft.html",
+      "tags": ["Programming", "Problem Solving", "Python", "Java", "Git", "Software Design", "Teamwork"],
+      "description": "Verified official program page (not a standalone vacancy). Check Explore Microsoft official program page for current cohort windows designed for undergraduate students building core software design and engineering foundations. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-razorpay-careers",
+      "title": "Backend, Frontend & Platform Engineering Track (Official Careers Hub)",
+      "company_name": "Razorpay (Official Careers)",
+      "location": "Bengaluru, India",
+      "work_mode": "hybrid",
+      "job_type": "full_time",
+      "experience_level": "entry",
+      "salary_text": null,
+      "apply_url": "https://razorpay.com/jobs/",
+      "tags": ["Go", "Python", "Java", "React", "SQL", "PostgreSQL", "Microservices", "Docker"],
+      "description": "Verified official employer jobs hub (not a standalone vacancy). Visit Razorpay Careers Hub to check current early-career and fintech engineering openings in payments APIs, React frontend systems, databases, and distributed infrastructure. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-zoho-careers-portal",
+      "title": "Software Developer & QA Engineering Track (Official Candidate Portal)",
+      "company_name": "Zoho Corporation (Official Careers)",
+      "location": "Chennai / Tenkasi / Tamil Nadu, India",
+      "work_mode": "onsite",
+      "job_type": "full_time",
+      "experience_level": "entry",
+      "salary_text": null,
+      "apply_url": "https://careers.zoho.com/",
+      "tags": ["Java", "C++", "Python", "JavaScript", "HTML", "CSS", "SQL", "OOPS"],
+      "description": "Verified official employer portal (not a standalone vacancy). Check Zoho Careers Candidate Portal for active Software Developer, Web Developer, and Quality Analyst openings focusing on core programming, OOPS, SQL, and web application engineering. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-zoho-schools-learning",
+      "title": "Zoho Schools of Technology & Design Track (Official Program Portal)",
+      "company_name": "Zoho Schools of Learning",
+      "location": "Chennai, India",
+      "work_mode": "onsite",
+      "job_type": "internship",
+      "experience_level": "internship",
+      "salary_text": null,
+      "apply_url": "https://www.zohoschools.com/",
+      "tags": ["Programming", "Java", "JavaScript", "Web Development", "UI Design", "Problem Solving"],
+      "description": "Verified official student training and apprenticeship portal (not a standalone commercial job posting). Visit Zoho Schools of Learning for cohort admissions, curriculum tracks, and eligibility criteria. Last verified: 2026-12-06."
+    },
+    {
+      "external_job_id": "curated-aicte-internship-portal",
+      "title": "National Tech & Industry Internship Directory (Official AICTE Portal)",
+      "company_name": "AICTE National Internship Portal",
+      "location": "Pan-India & Remote Options",
+      "work_mode": "remote",
+      "job_type": "internship",
+      "experience_level": "internship",
+      "salary_text": null,
+      "apply_url": "https://internship.aicte-india.org/",
+      "tags": ["Python", "Data Science", "Web Development", "Cloud", "Machine Learning", "Cybersecurity", "SQL"],
+      "description": "Verified Government of India official student internship portal directory. Browse current verified internship programs across software development, data science, cloud computing, and cybersecurity listed on AICTE Internship Portal. Last verified: 2026-12-06."
+    }
+  ]
+}

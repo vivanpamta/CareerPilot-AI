@@ -8,6 +8,7 @@ from app.models.career_assistant import (
     CareerRecommendation,
 )
 from app.models.job_match import JobMatch
+from app.models.job_tracker import DiscoveredJob, JobApplication, JobApplicationEvent
 from app.models.learning_roadmap import LearningRoadmap, RoadmapItem
 from app.models.mock_interview import (
     InterviewAnswer,
@@ -26,10 +27,13 @@ __all__ = [
     "CareerChatMessage",
     "CareerConversation",
     "CareerRecommendation",
+    "DiscoveredJob",
     "InterviewAnswer",
     "InterviewConversationState",
     "InterviewQuestion",
     "InterviewTurnMetadata",
+    "JobApplication",
+    "JobApplicationEvent",
     "JobMatch",
     "LearningRoadmap",
     "MockInterview",

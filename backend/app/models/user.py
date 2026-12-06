@@ -62,3 +62,8 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    job_applications = relationship(
+        "JobApplication",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )

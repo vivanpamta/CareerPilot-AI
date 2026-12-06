@@ -24,6 +24,19 @@ const ResumeAnalyzer = lazy(() =>
 const JobMatcher = lazy(() =>
   import('./pages/JobMatcher').then((m) => ({ default: m.JobMatcher }))
 )
+const JobDiscovery = lazy(() =>
+  import('./pages/JobDiscovery').then((m) => ({ default: m.JobDiscovery }))
+)
+const ApplicationTracker = lazy(() =>
+  import('./pages/ApplicationTracker').then((m) => ({
+    default: m.ApplicationTracker,
+  }))
+)
+const ApplicationDetail = lazy(() =>
+  import('./pages/ApplicationDetail').then((m) => ({
+    default: m.ApplicationDetail,
+  }))
+)
 const SkillGapAnalyzer = lazy(() =>
   import('./pages/SkillGapAnalyzer').then((m) => ({
     default: m.SkillGapAnalyzer,
@@ -122,6 +135,30 @@ function App() {
               element={
                 <ProtectedRoute>
                   <JobMatcher />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/jobs/discover"
+              element={
+                <ProtectedRoute>
+                  <JobDiscovery />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/applications"
+              element={
+                <ProtectedRoute>
+                  <ApplicationTracker />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/applications/:applicationId"
+              element={
+                <ProtectedRoute>
+                  <ApplicationDetail />
                 </ProtectedRoute>
               }
             />

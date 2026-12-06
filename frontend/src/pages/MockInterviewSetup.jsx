@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Clock,
@@ -20,6 +20,7 @@ import {
   fetchResumeHistory,
   getApiErrorMessage,
   startMockInterview,
+  updateApplication,
 } from '../api/client'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { WorkspaceShell } from '../components/WorkspaceShell'
@@ -71,7 +72,9 @@ function getStatusBadge(status) {
 
 export function MockInterviewSetup() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
+  const navState = location.state || null
   const activeTab = searchParams.get('tab') === 'history' ? 'history' : 'setup'
 
   const [roles, setRoles] = useState(FALLBACK_ROLES)
@@ -108,11 +111,39 @@ export function MockInterviewSetup() {
     ])
       .then(([roleList, resumeList, interviewList]) => {
         if (!active) return
-        if (Array.isArray(roleList) && roleList.length > 0) {
-          setRoles(roleList)
-          setSelectedRole(roleList[0])
+        const validRoles =
+          Array.isArray(roleList) && roleList.length > 0
+            ? roleList
+            : FALLBACK_ROLES
+        setRoles(validRoles)
+
+        const prefillRole = (navState?.prefillRole || '').trim()
+        if (prefillRole) {
+          const matched = validRoles.find(
+            (r) => r.toLowerCase() === prefillRole.toLowerCase()
+          )
+          if (matched) {
+            setSelectedRole(matched)
+            setUseCustomRole(false)
+          } else {
+            setUseCustomRole(true)
+            setCustomRoleInput(prefillRole)
+          }
+        } else {
+          setSelectedRole(validRoles[0])
         }
+
         setResumes(resumeList)
+        const prefillResumeId = navState?.prefillResumeId
+        if (
+          prefillResumeId &&
+          resumeList.some((r) => String(r.id) === String(prefillResumeId))
+        ) {
+          setSelectedResumeId(String(prefillResumeId))
+        }
+        if (navState?.prefillJobDescription) {
+          setJobDescription(String(navState.prefillJobDescription))
+        }
         setHistory(interviewList)
       })
       .catch((err) => {
@@ -127,7 +158,7 @@ export function MockInterviewSetup() {
     return () => {
       active = false
     }
-  }, [])
+  }, [navState])
 
   const switchTab = (tab) => {
     if (tab === 'history') {
@@ -158,10 +189,26 @@ export function MockInterviewSetup() {
         jobDescription: jobDescription.trim() || null,
         interactionStyle,
       })
+      let linkWarning = ''
+      if (navState?.applicationId) {
+        try {
+          await updateApplication(navState.applicationId, {
+            mock_interview_id: created.id,
+          })
+        } catch (linkError) {
+          const reason = getApiErrorMessage(
+            linkError,
+            'Could not link the interview back to the job application.'
+          )
+          console.warn('Mock interview application link failed:', reason)
+          linkWarning = `Mock interview started, but automatic linking to application #${navState.applicationId} failed: ${reason}`
+        }
+      }
       navigate(
         interviewMode === 'voice'
           ? `/mock-interviews/${created.id}/live?mode=voice`
-          : `/mock-interviews/${created.id}/live`
+          : `/mock-interviews/${created.id}/live`,
+        linkWarning ? { state: { linkWarning } } : undefined
       )
     } catch (error) {
       setErrorMessage(

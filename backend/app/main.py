@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.database import check_database_connection, init_db
 from app.routes import (
+    applications_router,
     auth_router,
     career_router,
     interviews_router,
@@ -82,6 +83,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 app.include_router(auth_router)
 app.include_router(resume_router)
 app.include_router(jobs_router)
+app.include_router(applications_router)
 app.include_router(skills_router)
 app.include_router(roadmaps_router)
 app.include_router(interviews_router)

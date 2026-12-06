@@ -371,3 +371,75 @@ export async function toggleCareerActionItem(itemId, isCompleted) {
   })
   return response.data
 }
+
+// Phase 11 Stage 2: Job Discovery
+export async function discoverJobs(params = {}) {
+  const query = {}
+  if (params.q && String(params.q).trim()) query.q = String(params.q).trim()
+  if (params.location && String(params.location).trim()) {
+    query.location = String(params.location).trim()
+  }
+  if (params.workMode) query.work_mode = params.workMode
+  if (params.jobType) query.job_type = params.jobType
+  if (params.experienceLevel) query.experience_level = params.experienceLevel
+  if (params.source) query.source = params.source
+  if (params.limit !== undefined) query.limit = params.limit
+  if (params.offset !== undefined) query.offset = params.offset
+
+  const response = await apiClient.get('/jobs/discover', { params: query })
+  return response.data
+}
+
+export async function fetchDiscoveredJobDetail(discoveredJobId) {
+  const response = await apiClient.get(`/jobs/discover/${discoveredJobId}`)
+  return response.data
+}
+
+export async function syncDiscoveredJobs() {
+  const response = await apiClient.post(
+    '/jobs/discover/sync',
+    {},
+    { timeout: 30000 }
+  )
+  return response.data
+}
+
+// Phase 11 Stage 1: Application Tracker
+export async function createApplication(payload) {
+  const response = await apiClient.post('/applications', payload)
+  return response.data
+}
+
+export async function fetchApplications(params = {}) {
+  const query = {}
+  if (params.status) query.status = params.status
+  if (params.q && String(params.q).trim()) query.q = String(params.q).trim()
+  if (params.upcomingDays !== undefined && params.upcomingDays !== null && params.upcomingDays !== '') {
+    query.upcoming_days = Number(params.upcomingDays)
+  }
+  if (params.sortBy) query.sort_by = params.sortBy
+  if (params.sortOrder) query.sort_order = params.sortOrder
+
+  const response = await apiClient.get('/applications', { params: query })
+  return response.data
+}
+
+export async function fetchApplicationDetail(applicationId) {
+  const response = await apiClient.get(`/applications/${applicationId}`)
+  return response.data
+}
+
+export async function updateApplication(applicationId, payload) {
+  const response = await apiClient.patch(`/applications/${applicationId}`, payload)
+  return response.data
+}
+
+export async function deleteApplication(applicationId) {
+  const response = await apiClient.delete(`/applications/${applicationId}`)
+  return response.data
+}
+
+export async function fetchApplicationAnalytics() {
+  const response = await apiClient.get('/applications/analytics')
+  return response.data
+}

@@ -5,8 +5,10 @@ import {
   ArrowRight,
   Bot,
   Briefcase,
+  Calendar,
   CheckCircle2,
   Circle,
+  ClipboardList,
   Clock,
   Compass,
   FileText,
@@ -15,11 +17,14 @@ import {
   Loader2,
   Map as MapIcon,
   MessageSquare,
+  Search,
   ShieldCheck,
   Sparkles,
   Target,
 } from 'lucide-react'
 import {
+  fetchApplicationAnalytics,
+  fetchApplications,
   fetchCareerActionPlans,
   fetchCareerProfile,
   fetchCareerReadiness,
@@ -31,6 +36,11 @@ import {
   fetchSkillGapHistory,
 } from '../api/client'
 import { WorkspaceShell } from '../components/WorkspaceShell'
+import {
+  APPLICATION_STATUS_LIST,
+  formatShortDate,
+  getDeadlineBadge,
+} from '../components/jobs/applicationConstants'
 import { ScoreBarChart, ScoreRing } from '../components/ui/DataVisuals'
 import { Card } from '../components/ui/PagePrimitives'
 import { getScoreTone } from '../components/ui/themeTones'
@@ -114,6 +124,8 @@ export function Dashboard() {
   const [interviews, setInterviews] = useState([])
   const [recommendations, setRecommendations] = useState([])
   const [actionPlans, setActionPlans] = useState([])
+  const [appAnalytics, setAppAnalytics] = useState(null)
+  const [trackedApps, setTrackedApps] = useState([])
 
   useEffect(() => {
     let active = true
@@ -127,6 +139,8 @@ export function Dashboard() {
       fetchInterviewHistory(),
       fetchCareerRecommendations(),
       fetchCareerActionPlans(),
+      fetchApplicationAnalytics(),
+      fetchApplications({ sortBy: 'deadline_at', sortOrder: 'asc' }),
     ])
       .then((results) => {
         if (!active) return
@@ -142,6 +156,8 @@ export function Dashboard() {
         setInterviews(val(6, []))
         setRecommendations(val(7, []))
         setActionPlans(val(8, []))
+        setAppAnalytics(val(9, null))
+        setTrackedApps(val(10, []))
       })
       .finally(() => {
         if (active) setIsLoading(false)
@@ -605,6 +621,169 @@ export function Dashboard() {
           </ul>
         </Card>
       </div>
+
+      {/* Application Pipeline & Deadlines */}
+      <Card className="mb-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
+              <ClipboardList className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+              <span>Application Pipeline &amp; Deadlines</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Saved jobs, active interview stages, upcoming deadlines, and follow-up reminders
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/jobs/discover"
+              className="cp-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Discover Jobs</span>
+            </Link>
+            <Link
+              to="/applications"
+              className="cp-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
+            >
+              <span>Open Tracker</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {!appAnalytics || appAnalytics.total_applications === 0 ? (
+          <div className="cp-card-subtle flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                No tracked job applications yet
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Explore curated portals and remote openings in Job Discovery or add an application manually.
+              </p>
+            </div>
+            <Link
+              to="/applications"
+              className="cp-btn-primary px-4 py-2 text-xs"
+            >
+              Add First Application
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+              {[
+                { label: 'Saved', value: appAnalytics.saved_count },
+                { label: 'Applied', value: appAnalytics.applied_count },
+                { label: 'Screening', value: appAnalytics.screening_count },
+                { label: 'Interviewing', value: appAnalytics.interviewing_count },
+                { label: 'Offers', value: appAnalytics.offer_count },
+                { label: 'Due ≤ 7d', value: appAnalytics.upcoming_deadlines_7d },
+                { label: 'Overdue', value: appAnalytics.overdue_deadlines_count },
+                { label: 'Follow-Ups', value: appAnalytics.follow_ups_due_count },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="cp-card-subtle px-3 py-2.5 text-center"
+                >
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    {stat.label}
+                  </p>
+                  <p className="mt-0.5 text-lg font-bold text-[var(--text-primary)]">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Proportional pipeline bar */}
+            <div className="space-y-2">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+                {APPLICATION_STATUS_LIST.map((stage) => {
+                  const keyMap = {
+                    saved: appAnalytics.saved_count,
+                    applied: appAnalytics.applied_count,
+                    screening: appAnalytics.screening_count,
+                    interviewing: appAnalytics.interviewing_count,
+                    offer: appAnalytics.offer_count,
+                    rejected: appAnalytics.rejected_count,
+                    withdrawn: appAnalytics.withdrawn_count,
+                  }
+                  const count = keyMap[stage.value] || 0
+                  if (count === 0) return null
+                  const pct = (count / appAnalytics.total_applications) * 100
+                  return (
+                    <div
+                      key={stage.value}
+                      title={`${stage.label}: ${count}`}
+                      className={`h-full ${stage.barClass}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  )
+                })}
+              </div>
+              <div className="flex flex-wrap gap-3 text-[11px] text-[var(--text-muted)]">
+                <span>Total Tracked: {appAnalytics.total_applications}</span>
+                <span>• Active Pipeline: {appAnalytics.active_pipeline_count}</span>
+                <span>• Added (7d): {appAnalytics.applications_last_7d}</span>
+              </div>
+            </div>
+
+            {/* Upcoming Deadlines & Follow-Ups */}
+            {(() => {
+              const upcomingItems = trackedApps
+                .filter(
+                  (a) =>
+                    !['offer', 'rejected', 'withdrawn'].includes(a.status) &&
+                    (a.deadline_at || a.follow_up_at)
+                )
+                .slice(0, 3)
+
+              if (upcomingItems.length === 0) return null
+              return (
+                <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <Calendar className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>Next Deadlines &amp; Follow-Ups</span>
+                  </p>
+                  <div className="grid gap-2.5 md:grid-cols-3">
+                    {upcomingItems.map((app) => {
+                      const dBadge = getDeadlineBadge(app)
+                      return (
+                        <Link
+                          key={app.id}
+                          to={`/applications/${app.id}`}
+                          className="cp-card-subtle flex flex-col justify-between gap-1.5 p-3 text-xs transition hover:border-indigo-500/40"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-[var(--text-primary)]">
+                              {app.job_title}
+                            </p>
+                            <p className="truncate text-[var(--text-muted)]">
+                              {app.company_name}
+                            </p>
+                          </div>
+                          {dBadge ? (
+                            <span
+                              className={`w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dBadge.classes}`}
+                            >
+                              {dBadge.label}
+                            </span>
+                          ) : app.follow_up_at ? (
+                            <span className="w-fit rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                              Follow-up: {formatShortDate(app.follow_up_at)}
+                            </span>
+                          ) : null}
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        )}
+      </Card>
 
       {/* Recent Activity & AI Recommendations / Action Plan Summary */}
       <div className="mb-8 grid gap-6 lg:grid-cols-12">

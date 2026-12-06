@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
@@ -70,6 +70,7 @@ function buildSpokenQuestionPrompt(question) {
 
 export function MockInterviewLive() {
   const { interviewId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const isVoiceMode = searchParams.get('mode') === 'voice'
@@ -88,7 +89,9 @@ export function MockInterviewLive() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState(
+    () => location.state?.linkWarning || ''
+  )
 
   const submitLockRef = useRef(false)
   const lastAutoSpokenQuestionIdRef = useRef(null)

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bot,
   Briefcase,
+  ClipboardList,
   Compass,
   FileText,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   LogOut,
   Map,
   MessageSquare,
+  Search,
   Sparkles,
   Target,
   X,
@@ -30,7 +32,19 @@ const NAV_GROUPS = [
     label: 'Career Tools',
     items: [
       { to: '/resume-analysis', label: 'Resume Analysis', icon: FileText },
+      {
+        to: '/jobs/discover',
+        label: 'Job Discovery',
+        icon: Search,
+        matchPrefix: '/jobs/discover',
+      },
       { to: '/job-matching', label: 'Job Matching', icon: Briefcase },
+      {
+        to: '/applications',
+        label: 'Application Tracker',
+        icon: ClipboardList,
+        matchPrefix: '/applications',
+      },
       { to: '/skill-gap', label: 'Skill Gap Analysis', icon: Compass },
       { to: '/learning-roadmap', label: 'Learning Roadmap', icon: Map },
       {

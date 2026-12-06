@@ -117,3 +117,79 @@ class DeleteJobMatchResponse(BaseModel):
 
     message: str
     id: int
+
+
+class ResumeSkillOverlapHint(BaseModel):
+    """Deterministic keyword overlap between user's latest resume and a job listing."""
+
+    resume_analysis_id: int
+    resume_filename: str
+    matching_skills: list[str] = Field(default_factory=list)
+    overlap_count: int = Field(..., ge=0)
+    match_percentage: int = Field(..., ge=0, le=100)
+    disclaimer: str
+
+
+class DiscoveredJobPublic(BaseModel):
+    """Public discovered job summary returned in paginated discovery searches."""
+
+    id: int
+    external_source: str
+    source_label: str
+    external_job_id: str | None
+    title: str
+    company_name: str
+    location: str | None
+    work_mode: str | None
+    job_type: str | None
+    experience_level: str | None
+    description_preview: str
+    apply_url: str | None
+    tags: list[str] = Field(default_factory=list)
+    salary_text: str | None
+    is_external_remote: bool
+    is_active: bool
+    posted_at: datetime | None
+    expires_at: datetime | None
+    fetched_at: datetime
+    skill_overlap: ResumeSkillOverlapHint | None = None
+
+
+class DiscoveredJobDetailResponse(DiscoveredJobPublic):
+    """Detailed discovered job payload including sanitized plain-text description."""
+
+    description: str
+
+
+class DiscoveredJobsListResponse(BaseModel):
+    """Paginated job discovery search response."""
+
+    items: list[DiscoveredJobPublic] = Field(default_factory=list)
+    total: int = Field(..., ge=0)
+    limit: int = Field(..., ge=1)
+    offset: int = Field(..., ge=0)
+    has_more: bool
+    cache_ttl_hours: int
+    last_synced_at: datetime | None
+    providers_available: list[str] = Field(default_factory=list)
+
+
+class ProviderSyncStatusItem(BaseModel):
+    """Per-provider sync result summary."""
+
+    provider: str
+    source_label: str
+    status: str
+    fetched_count: int = Field(default=0, ge=0)
+    upserted_count: int = Field(default=0, ge=0)
+    deactivated_count: int = Field(default=0, ge=0)
+    skipped_cooldown: bool = False
+    message: str
+
+
+class JobDiscoverySyncResponse(BaseModel):
+    """Summary response from controlled job discovery sync."""
+
+    synced_at: datetime
+    total_active_listings: int = Field(..., ge=0)
+    providers: list[ProviderSyncStatusItem] = Field(default_factory=list)
