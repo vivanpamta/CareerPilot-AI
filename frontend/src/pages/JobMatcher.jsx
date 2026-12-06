@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  AlertCircle,
   Briefcase,
   CheckCircle2,
   FileText,
@@ -21,8 +20,17 @@ import {
   getApiErrorMessage,
   matchJob,
 } from '../api/client'
-import { AppHeader } from '../components/AppHeader'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import { ScoreRing } from '../components/ui/DataVisuals'
+import {
+  AlertBanner,
+  Card,
+  EmptyState,
+  MetricBar,
+  PageHeader,
+} from '../components/ui/PagePrimitives'
+import { getScoreTone } from '../components/ui/themeTones'
 
 const RUBRIC_CRITERIA = [
   { key: 'technical_skills_match', label: 'Technical Skills Match', weight: 40 },
@@ -48,73 +56,52 @@ const RUBRIC_CRITERIA = [
   },
 ]
 
-function getScoreTone(score) {
-  if (score >= 75) {
-    return {
-      text: 'text-emerald-400',
-      bar: 'bg-emerald-500',
-      badge: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-      label: 'Strong Alignment',
-    }
-  }
-  if (score >= 50) {
-    return {
-      text: 'text-amber-400',
-      bar: 'bg-amber-500',
-      badge: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-      label: 'Moderate Alignment',
-    }
-  }
-  return {
-    text: 'text-rose-400',
-    bar: 'bg-rose-500',
-    badge: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
-    label: 'Low Alignment',
-  }
-}
-
 function SkillPillGroup({ title, items, emptyText, toneClass }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-      <h3 className="mb-3 text-sm font-semibold text-white">{title}</h3>
+    <Card padding="p-5">
+      <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
+        {title}
+      </h3>
       {items && items.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {items.map((skill, idx) => (
             <span
               key={`${title}-${idx}`}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${toneClass}`}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${toneClass}`}
             >
               {skill}
             </span>
           ))}
         </div>
       ) : (
-        <p className="text-xs text-slate-500">{emptyText}</p>
+        <p className="text-xs text-[var(--text-muted)]">{emptyText}</p>
       )}
-    </div>
+    </Card>
   )
 }
 
 function ListSection({ title, items, emptyText, icon: Icon, iconClass }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+    <Card padding="p-5">
       <div className="mb-3 flex items-center gap-2">
         <Icon className={`h-4 w-4 ${iconClass}`} />
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+          {title}
+        </h3>
       </div>
       {items && items.length > 0 ? (
-        <ul className="space-y-2 text-sm text-slate-300">
+        <ul className="space-y-2 text-sm leading-relaxed text-[var(--text-secondary)]">
           {items.map((item, idx) => (
-            <li key={`${title}-${idx}`} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+            <li key={`${title}-${idx}`} className="flex items-start gap-2.5">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-slate-500">{emptyText}</p>
+        <p className="text-xs text-[var(--text-muted)]">{emptyText}</p>
       )}
-    </div>
+    </Card>
   )
 }
 
@@ -258,447 +245,406 @@ export function JobMatcher() {
 
   const analysis = activeMatch?.analysis
   const overallTone = activeMatch
-    ? getScoreTone(activeMatch.overall_score)
+    ? getScoreTone(activeMatch.overall_score, {
+        high: 'Strong Alignment',
+        medium: 'Moderate Alignment',
+        low: 'Low Alignment',
+      })
     : null
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="AI Job Matching" />
+    <WorkspaceShell subtitle="AI Job Matching">
+      <PageHeader
+        eyebrow="Compatibility Engine"
+        title="AI Job Matching"
+        description="Compare your analyzed resume against any job description with a transparent weighted rubric and detailed skill evidence."
+      />
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            AI Job Matching
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
-            Compare your analyzed resume against a specific job description
-            using a transparent weighted rubric.
-          </p>
-        </div>
+      <AlertBanner type="error" message={errorMessage} />
+      <AlertBanner type="success" message={successMessage} />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-4">
+          <Card padding="p-5">
+            <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Match Against a Job
+            </h2>
 
-        {successMessage && (
-          <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-4">
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
-                Match Against a Job
-              </h2>
-
-              {isLoadingInit ? (
-                <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
-                  <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                  <span>Loading your resumes...</span>
-                </div>
-              ) : resumes.length === 0 ? (
-                <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-300">
-                  <p>
-                    You need at least one analyzed resume before running a job
-                    match.
-                  </p>
-                  <Link
-                    to="/resume-analysis"
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+            {isLoadingInit ? (
+              <div className="flex items-center gap-2 py-4 text-sm text-[var(--text-muted)]">
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                <span>Loading your resumes...</span>
+              </div>
+            ) : resumes.length === 0 ? (
+              <div className="cp-card-subtle p-4 text-sm text-[var(--text-secondary)]">
+                <p>
+                  You need at least one analyzed resume before running a job
+                  match.
+                </p>
+                <Link
+                  to="/resume-analysis"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Upload &amp; Analyze a Resume</span>
+                </Link>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="job-resume-select"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
                   >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>Upload & Analyze a Resume</span>
-                  </Link>
+                    Select Analyzed Resume
+                  </label>
+                  <select
+                    id="job-resume-select"
+                    value={selectedResumeId}
+                    onChange={(e) => setSelectedResumeId(e.target.value)}
+                    className="cp-input px-3 py-2.5"
+                  >
+                    {resumes.map((res) => (
+                      <option key={res.id} value={res.id}>
+                        {res.original_filename} ({res.overall_score}/100)
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="job-resume-select"
-                      className="mb-1.5 block text-xs font-medium text-slate-300"
-                    >
-                      Select Analyzed Resume
-                    </label>
-                    <select
-                      id="job-resume-select"
-                      value={selectedResumeId}
-                      onChange={(e) => setSelectedResumeId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                    >
-                      {resumes.map((res) => (
-                        <option key={res.id} value={res.id}>
-                          {res.original_filename} ({res.overall_score}/100)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="job-title-input"
-                      className="mb-1.5 block text-xs font-medium text-slate-300"
-                    >
-                      Job Title *
-                    </label>
-                    <input
-                      id="job-title-input"
-                      type="text"
-                      value={jobTitle}
-                      onChange={(e) => setJobTitle(e.target.value)}
-                      placeholder="e.g. Junior Backend Developer"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
+                <div>
+                  <label
+                    htmlFor="job-title-input"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
+                  >
+                    Job Title *
+                  </label>
+                  <input
+                    id="job-title-input"
+                    type="text"
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    placeholder="e.g. Junior Backend Developer"
+                    className="cp-input px-3 py-2.5"
+                  />
+                </div>
 
-                  <div>
-                    <label
-                      htmlFor="job-company-input"
-                      className="mb-1.5 block text-xs font-medium text-slate-300"
-                    >
-                      Company Name (Optional)
-                    </label>
-                    <input
-                      id="job-company-input"
-                      type="text"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="e.g. CloudStack Labs"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
+                <div>
+                  <label
+                    htmlFor="job-company-input"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
+                  >
+                    Company Name (Optional)
+                  </label>
+                  <input
+                    id="job-company-input"
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="e.g. CloudStack Labs"
+                    className="cp-input px-3 py-2.5"
+                  />
+                </div>
 
-                  <div>
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="job-description-input"
-                      className="mb-1.5 block text-xs font-medium text-slate-300"
+                      className="text-xs font-semibold text-[var(--text-secondary)]"
                     >
                       Job Description *
                     </label>
-                    <textarea
-                      id="job-description-input"
-                      rows={6}
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
-                      placeholder="Paste the complete job requirements, skills, and qualifications..."
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-                    />
+                    <span className="text-[11px] text-[var(--text-muted)]">
+                      {jobDescription.trim().length} chars
+                    </span>
                   </div>
+                  <textarea
+                    id="job-description-input"
+                    rows={6}
+                    value={jobDescription}
+                    onChange={(e) => setJobDescription(e.target.value)}
+                    placeholder="Paste complete job responsibilities, technical requirements, and qualifications..."
+                    className="cp-input px-3 py-2.5 leading-relaxed"
+                  />
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Evaluating Match...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4" />
-                        <span>Analyze Compatibility</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
-            </section>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="cp-btn-primary flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Evaluating Match...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>Analyze Compatibility</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+          </Card>
 
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <History className="h-4 w-4 text-indigo-400" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-                  Match History
-                </h2>
-              </div>
+          <Card padding="p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <History className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Match History
+              </h2>
+            </div>
 
-              {history.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  No job matches saved yet.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {history.map((item) => {
-                    const tone = getScoreTone(item.overall_score)
-                    const isSelected = activeMatch?.id === item.id
-                    return (
-                      <li key={item.id}>
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => handleSelectHistory(item.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              handleSelectHistory(item.id)
-                            }
-                          }}
-                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition ${
-                            isSelected
-                              ? 'border-indigo-500 bg-indigo-500/10'
-                              : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-200">
-                              {item.job_title}
-                            </p>
-                            <p className="truncate text-xs text-slate-500">
-                              {item.company_name
-                                ? `${item.company_name} • `
-                                : ''}
-                              {item.resume_filename}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone.badge}`}
-                            >
-                              {item.overall_score}/100
-                            </span>
-                            {loadingMatchId === item.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                            ) : (
-                              <button
-                                type="button"
-                                aria-label={`Delete match ${item.job_title}`}
-                                disabled={deletingMatchId === item.id}
-                                onClick={(e) => requestDeleteHistory(e, item)}
-                                className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
-
-          <div className="lg:col-span-8">
-            {!activeMatch || !analysis ? (
-              <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center">
-                <Briefcase className="h-12 w-12 text-slate-600" />
-                <h2 className="mt-4 text-lg font-semibold text-white">
-                  No Job Match Selected
-                </h2>
-                <p className="mt-2 max-w-md text-sm text-slate-400">
-                  Select a resume and paste a job description on the left to
-                  compute your rubric-based compatibility score.
-                </p>
-              </div>
+            {history.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">
+                No job matches saved yet.
+              </p>
             ) : (
-              <div className="space-y-6">
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-                          Resume: {activeMatch.resume_filename}
-                        </span>
-                        <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs text-indigo-300">
-                          {activeMatch.model_used}
-                        </span>
-                      </div>
-                      <h2 className="mt-2.5 text-xl font-bold text-white">
-                        {activeMatch.job_title}
-                        {activeMatch.company_name
-                          ? ` — ${activeMatch.company_name}`
-                          : ''}
-                      </h2>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Evaluated on{' '}
-                        {new Date(activeMatch.created_at).toLocaleString()}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-3 text-center">
-                      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                        Compatibility Score
-                      </p>
-                      <p
-                        className={`mt-1 text-3xl font-bold ${overallTone.text}`}
+              <ul className="space-y-2.5">
+                {history.map((item) => {
+                  const tone = getScoreTone(item.overall_score)
+                  const isSelected = activeMatch?.id === item.id
+                  return (
+                    <li key={item.id}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleSelectHistory(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            handleSelectHistory(item.id)
+                          }
+                        }}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition ${
+                          isSelected
+                            ? 'border-indigo-500 bg-[var(--accent-soft)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                        }`}
                       >
-                        {activeMatch.overall_score}
-                        <span className="text-base font-normal text-slate-500">
-                          /100
-                        </span>
-                      </p>
-                      <span
-                        className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${overallTone.badge}`}
-                      >
-                        {overallTone.label}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                            {item.job_title}
+                          </p>
+                          <p className="truncate text-xs text-[var(--text-muted)]">
+                            {item.company_name
+                              ? `${item.company_name} • `
+                              : ''}
+                            {item.resume_filename}
+                          </p>
+                        </div>
 
-                  <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full ${overallTone.bar}`}
-                      style={{ width: `${activeMatch.overall_score}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-5 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{analysis.disclaimer}</span>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                  <h3 className="mb-4 text-base font-semibold text-white">
-                    Weighted Rubric Breakdown & Deduction Notes
-                  </h3>
-                  <div className="space-y-4">
-                    {RUBRIC_CRITERIA.map(({ key, label, weight }) => {
-                      const score = activeMatch.component_scores?.[key] ?? 0
-                      const deduction =
-                        analysis.component_deductions?.[key] || ''
-                      const tone = getScoreTone(score)
-                      return (
-                        <div
-                          key={key}
-                          className="rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-                        >
-                          <div className="mb-1.5 flex items-center justify-between text-sm">
-                            <span className="font-medium text-white">
-                              {label}{' '}
-                              <span className="text-xs text-slate-400">
-                                ({weight}% weight)
-                              </span>
-                            </span>
-                            <span className={`font-semibold ${tone.text}`}>
-                              {score}/100
-                            </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                            <div
-                              className={`h-full rounded-full ${tone.bar}`}
-                              style={{ width: `${score}%` }}
-                            />
-                          </div>
-                          {deduction && (
-                            <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                              {deduction}
-                            </p>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone.badge}`}
+                          >
+                            {item.overall_score}/100
+                          </span>
+                          {loadingMatchId === item.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Delete match ${item.job_title}`}
+                              disabled={deletingMatchId === item.id}
+                              onClick={(e) => requestDeleteHistory(e, item)}
+                              className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           )}
                         </div>
-                      )
-                    })}
-                  </div>
-                </section>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-                <div className="grid gap-5 md:grid-cols-2">
-                  <SkillPillGroup
-                    title="Matching Technical Skills"
-                    items={analysis.matching_technical_skills}
-                    emptyText="No direct technical skill matches identified."
-                    toneClass="border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  />
-                  <SkillPillGroup
-                    title="Missing Technical Skills"
-                    items={analysis.missing_technical_skills}
-                    emptyText="No missing technical skills flagged."
-                    toneClass="border-rose-500/30 bg-rose-500/10 text-rose-300"
-                  />
-                </div>
-
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-white">
-                    Partially Matching Skills
-                  </h3>
-                  {analysis.partially_matching_skills?.length > 0 ? (
-                    <div className="grid gap-3 md:grid-cols-2">
-                      {analysis.partially_matching_skills.map((item, idx) => (
-                        <div
-                          key={`partial-${idx}`}
-                          className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 text-xs"
-                        >
-                          <p className="font-semibold text-amber-300">
-                            {item.skill}
-                          </p>
-                          <p className="mt-1 text-slate-300">
-                            <strong className="text-slate-200">Evidence:</strong>{' '}
-                            {item.resume_evidence}
-                          </p>
-                          <p className="mt-1 text-slate-400">
-                            <strong className="text-slate-300">Gap:</strong>{' '}
-                            {item.gap_note}
-                          </p>
-                        </div>
-                      ))}
+        <div className="lg:col-span-8">
+          {!activeMatch || !analysis ? (
+            <EmptyState
+              icon={Briefcase}
+              title="No Job Match Selected"
+              description="Select an analyzed resume and paste a job description on the left to compute your weighted rubric compatibility report."
+            />
+          ) : (
+            <div className="space-y-6">
+              <Card>
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                        Resume: {activeMatch.resume_filename}
+                      </span>
+                      <span className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-text)]">
+                        {activeMatch.model_used}
+                      </span>
                     </div>
-                  ) : (
-                    <p className="text-xs text-slate-500">
-                      No partially matching skills identified.
+                    <h2 className="mt-3 break-words text-xl font-bold text-[var(--text-primary)]">
+                      {activeMatch.job_title}
+                      {activeMatch.company_name
+                        ? ` — ${activeMatch.company_name}`
+                        : ''}
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Evaluated on{' '}
+                      {new Date(activeMatch.created_at).toLocaleString()}
                     </p>
-                  )}
-                </section>
 
-                <div className="grid gap-5 md:grid-cols-2">
-                  <ListSection
-                    title="Matching Qualifications"
-                    items={analysis.matching_qualifications}
-                    emptyText="No matching qualifications listed."
-                    icon={CheckCircle2}
-                    iconClass="text-emerald-400"
-                  />
-                  <ListSection
-                    title="Relevant Projects & Experience"
-                    items={analysis.relevant_projects_and_experience}
-                    emptyText="No directly relevant projects or experience found."
-                    icon={Briefcase}
-                    iconClass="text-indigo-400"
-                  />
+                    <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+                      <div
+                        className={`h-full rounded-full ${overallTone.bar}`}
+                        style={{ width: `${activeMatch.overall_score}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="cp-card-subtle flex shrink-0 items-center justify-center px-5 py-3">
+                    <ScoreRing
+                      score={activeMatch.overall_score}
+                      label={overallTone.label}
+                      toneLabels={{
+                        high: 'Strong Alignment',
+                        medium: 'Moderate Alignment',
+                        low: 'Low Alignment',
+                      }}
+                      size={104}
+                      strokeWidth={9}
+                    />
+                  </div>
                 </div>
 
-                <div className="grid gap-5 md:grid-cols-2">
-                  <ListSection
-                    title="Strengths for This Role"
-                    items={analysis.strengths}
-                    emptyText="No specific strengths highlighted."
-                    icon={CheckCircle2}
-                    iconClass="text-emerald-400"
-                  />
-                  <ListSection
-                    title="Weaknesses & Missing Qualifications"
-                    items={[
-                      ...(analysis.weaknesses || []),
-                      ...(analysis.missing_qualifications_or_experience || []),
-                    ]}
-                    emptyText="No major weaknesses flagged."
-                    icon={XCircle}
-                    iconClass="text-rose-400"
-                  />
+                <div className="cp-card-subtle mt-5 flex items-start gap-2.5 p-3 text-xs text-[var(--text-muted)]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{analysis.disclaimer}</span>
                 </div>
+              </Card>
 
-                <ListSection
-                  title="Recommendations to Improve Job Suitability"
-                  items={analysis.recommendations}
-                  emptyText="No recommendations generated."
-                  icon={Lightbulb}
-                  iconClass="text-indigo-400"
+              <Card>
+                <h3 className="mb-4 text-base font-bold text-[var(--text-primary)]">
+                  Weighted Rubric Breakdown &amp; Deduction Notes
+                </h3>
+                <div className="space-y-3.5">
+                  {RUBRIC_CRITERIA.map(({ key, label, weight }) => {
+                    const score = activeMatch.component_scores?.[key] ?? 0
+                    const deduction = analysis.component_deductions?.[key] || ''
+                    return (
+                      <MetricBar
+                        key={key}
+                        label={label}
+                        sublabel={`(${weight}% weight)`}
+                        score={score}
+                        helperText={deduction}
+                      />
+                    )
+                  })}
+                </div>
+              </Card>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <SkillPillGroup
+                  title="Matching Technical Skills"
+                  items={analysis.matching_technical_skills}
+                  emptyText="No direct technical skill matches identified."
+                  toneClass="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                />
+                <SkillPillGroup
+                  title="Missing Technical Skills"
+                  items={analysis.missing_technical_skills}
+                  emptyText="No missing technical skills flagged."
+                  toneClass="border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 />
               </div>
-            )}
-          </div>
+
+              <Card padding="p-5">
+                <h3 className="mb-3 text-sm font-semibold text-[var(--text-primary)]">
+                  Partially Matching Skills
+                </h3>
+                {analysis.partially_matching_skills?.length > 0 ? (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {analysis.partially_matching_skills.map((item, idx) => (
+                      <div
+                        key={`partial-${idx}`}
+                        className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs"
+                      >
+                        <p className="font-bold text-amber-700 dark:text-amber-300">
+                          {item.skill}
+                        </p>
+                        <p className="mt-1 text-[var(--text-secondary)]">
+                          <strong className="text-[var(--text-primary)]">
+                            Evidence:
+                          </strong>{' '}
+                          {item.resume_evidence}
+                        </p>
+                        <p className="mt-1 text-[var(--text-muted)]">
+                          <strong className="text-[var(--text-secondary)]">
+                            Gap:
+                          </strong>{' '}
+                          {item.gap_note}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    No partially matching skills identified.
+                  </p>
+                )}
+              </Card>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <ListSection
+                  title="Matching Qualifications"
+                  items={analysis.matching_qualifications}
+                  emptyText="No matching qualifications listed."
+                  icon={CheckCircle2}
+                  iconClass="text-emerald-600 dark:text-emerald-400"
+                />
+                <ListSection
+                  title="Relevant Projects & Experience"
+                  items={analysis.relevant_projects_and_experience}
+                  emptyText="No directly relevant projects or experience found."
+                  icon={Briefcase}
+                  iconClass="text-indigo-600 dark:text-indigo-400"
+                />
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <ListSection
+                  title="Strengths for This Role"
+                  items={analysis.strengths}
+                  emptyText="No specific strengths highlighted."
+                  icon={CheckCircle2}
+                  iconClass="text-emerald-600 dark:text-emerald-400"
+                />
+                <ListSection
+                  title="Weaknesses & Missing Qualifications"
+                  items={[
+                    ...(analysis.weaknesses || []),
+                    ...(analysis.missing_qualifications_or_experience || []),
+                  ]}
+                  emptyText="No major weaknesses flagged."
+                  icon={XCircle}
+                  iconClass="text-rose-600 dark:text-rose-400"
+                />
+              </div>
+
+              <ListSection
+                title="Recommendations to Improve Job Suitability"
+                items={analysis.recommendations}
+                emptyText="No recommendations generated."
+                icon={Lightbulb}
+                iconClass="text-indigo-600 dark:text-indigo-400"
+              />
+            </div>
+          )}
         </div>
-      </main>
+      </div>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteMatch)}
@@ -709,6 +655,6 @@ export function JobMatcher() {
         onConfirm={confirmDeleteHistory}
         onCancel={() => setPendingDeleteMatch(null)}
       />
-    </div>
+    </WorkspaceShell>
   )
 }

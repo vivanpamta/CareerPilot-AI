@@ -1,82 +1,156 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Activity,
   ArrowRight,
   Bot,
   Briefcase,
+  CheckCircle2,
+  Circle,
+  Clock,
   Compass,
   FileText,
   LayoutGrid,
   ListTodo,
-  Map,
+  Loader2,
+  Map as MapIcon,
   MessageSquare,
   ShieldCheck,
   Sparkles,
+  Target,
 } from 'lucide-react'
-import { AppHeader } from '../components/AppHeader'
+import {
+  fetchCareerActionPlans,
+  fetchCareerProfile,
+  fetchCareerReadiness,
+  fetchCareerRecommendations,
+  fetchInterviewHistory,
+  fetchJobMatchHistory,
+  fetchResumeHistory,
+  fetchRoadmaps,
+  fetchSkillGapHistory,
+} from '../api/client'
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import { ScoreBarChart, ScoreRing } from '../components/ui/DataVisuals'
+import { Card } from '../components/ui/PagePrimitives'
+import { getScoreTone } from '../components/ui/themeTones'
 import { useAuth } from '../context/useAuth'
 
-const MODULES = [
+const COMPLETENESS_LINKS = [
+  { key: 'resume', label: 'Resume Analysis', to: '/resume-analysis' },
+  { key: 'job_matching', label: 'Job Matching', to: '/job-matching' },
+  { key: 'skill_gap', label: 'Skill Gap Analysis', to: '/skill-gap' },
+  { key: 'learning_roadmap', label: 'Learning Roadmap', to: '/learning-roadmap' },
+  { key: 'mock_interview', label: 'Mock Interviews', to: '/mock-interviews' },
+]
+
+const QUICK_MODULES = [
   {
     id: 'resume',
-    title: 'Resume Analysis',
-    badge: 'Available Now',
-    active: true,
+    title: 'Resume Analyzer',
     to: '/resume-analysis',
-    cta: 'Open Resume Analyzer',
+    cta: 'Open Analyzer',
     description:
-      'Upload your PDF or DOCX resume to receive an overall score, section breakdown, strengths, weaknesses, and AI improvement tips.',
+      'Upload PDF or DOCX resumes for scoring, section breakdown, and actionable recommendations.',
     icon: FileText,
   },
   {
     id: 'jobs',
-    title: 'Job Matching',
-    badge: 'Available Now',
-    active: true,
+    title: 'Job Matcher',
     to: '/job-matching',
-    cta: 'Open Job Matcher',
+    cta: 'Match a Job',
     description:
-      'Compare your analyzed resume against any job description with a transparent weighted rubric and skill match breakdown.',
+      'Compare your resume against target job descriptions with weighted rubric alignment.',
     icon: Briefcase,
   },
   {
     id: 'skills',
-    title: 'Skill Gap Analysis',
-    badge: 'Available Now',
-    active: true,
+    title: 'Skill Gap Analyzer',
     to: '/skill-gap',
-    cta: 'Open Skill Gap Analyzer',
+    cta: 'Analyze Gaps',
     description:
-      'Evaluate your resume against predefined or custom career roles to identify missing skills, priorities, and project ideas.',
+      'Benchmark against industry roles to surface missing skills and capstone ideas.',
     icon: Compass,
   },
   {
     id: 'roadmap',
     title: 'Learning Roadmap',
-    badge: 'Available Now',
-    active: true,
     to: '/learning-roadmap',
-    cta: 'Open Learning Roadmap',
+    cta: 'Track Roadmap',
     description:
-      'Generate a 5-stage personalized study plan from your skill gaps and track completed items across sessions.',
-    icon: Map,
+      'Follow a 5-stage study plan generated from your skill gaps with persistent tracking.',
+    icon: MapIcon,
   },
   {
     id: 'interview',
     title: 'Mock Interviews',
-    badge: 'Available Now',
-    active: true,
     to: '/mock-interviews',
-    cta: 'Start Mock Interview',
-    secondaryTo: '/mock-interviews?tab=history',
-    secondaryCta: 'History & Reports',
+    cta: 'Start Practice',
     description:
-      'Practice interactive technical, HR, and mixed interviews tailored to your role and resume with rubric-based feedback.',
+      'Run AI-evaluated technical, HR, or mixed interviews with detailed final reports.',
     icon: MessageSquare,
+  },
+  {
+    id: 'chat',
+    title: 'AI Career Chat',
+    to: '/career-assistant/chat',
+    cta: 'Ask Assistant',
+    description:
+      'Chat with an AI career advisor grounded in your actual CareerPilot profile data.',
+    icon: Bot,
   },
 ]
 
 export function Dashboard() {
   const { user } = useAuth()
+
+  const [isLoading, setIsLoading] = useState(true)
+  const [profile, setProfile] = useState(null)
+  const [readiness, setReadiness] = useState(null)
+  const [resumes, setResumes] = useState([])
+  const [jobMatches, setJobMatches] = useState([])
+  const [skillGaps, setSkillGaps] = useState([])
+  const [roadmaps, setRoadmaps] = useState([])
+  const [interviews, setInterviews] = useState([])
+  const [recommendations, setRecommendations] = useState([])
+  const [actionPlans, setActionPlans] = useState([])
+
+  useEffect(() => {
+    let active = true
+    Promise.allSettled([
+      fetchCareerProfile(),
+      fetchCareerReadiness(),
+      fetchResumeHistory(),
+      fetchJobMatchHistory(),
+      fetchSkillGapHistory(),
+      fetchRoadmaps(),
+      fetchInterviewHistory(),
+      fetchCareerRecommendations(),
+      fetchCareerActionPlans(),
+    ])
+      .then((results) => {
+        if (!active) return
+        const val = (idx, fallback) =>
+          results[idx]?.status === 'fulfilled' ? results[idx].value : fallback
+
+        setProfile(val(0, null))
+        setReadiness(val(1, null))
+        setResumes(val(2, []))
+        setJobMatches(val(3, []))
+        setSkillGaps(val(4, []))
+        setRoadmaps(val(5, []))
+        setInterviews(val(6, []))
+        setRecommendations(val(7, []))
+        setActionPlans(val(8, []))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   const formattedJoinDate = user?.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, {
@@ -84,201 +158,680 @@ export function Dashboard() {
         month: 'short',
         day: 'numeric',
       })
-    : 'Just now'
+    : 'Recently'
+
+  const recentActivity = useMemo(() => {
+    const events = []
+
+    for (const r of resumes) {
+      events.push({
+        id: `resume-${r.id}`,
+        title: `Analyzed resume "${r.original_filename}"`,
+        meta: `Score: ${r.overall_score}/100`,
+        createdAt: r.created_at,
+        to: '/resume-analysis',
+        icon: FileText,
+        badgeTone: getScoreTone(r.overall_score).badge,
+      })
+    }
+
+    for (const m of jobMatches) {
+      events.push({
+        id: `job-${m.id}`,
+        title: `Matched "${m.job_title}"${m.company_name ? ` at ${m.company_name}` : ''}`,
+        meta: `Match: ${m.overall_score}/100`,
+        createdAt: m.created_at,
+        to: '/job-matching',
+        icon: Briefcase,
+        badgeTone: getScoreTone(m.overall_score).badge,
+      })
+    }
+
+    for (const g of skillGaps) {
+      events.push({
+        id: `gap-${g.id}`,
+        title: `Skill gap analysis for "${g.target_role}"`,
+        meta: g.is_custom_role ? 'Custom Role' : 'Target Role',
+        createdAt: g.created_at,
+        to: '/skill-gap',
+        icon: Compass,
+        badgeTone:
+          'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+      })
+    }
+
+    for (const rm of roadmaps) {
+      events.push({
+        id: `rm-${rm.id}`,
+        title: `Learning roadmap: "${rm.target_role}"`,
+        meta: `${rm.completion_percentage}% (${rm.completed_items}/${rm.total_items})`,
+        createdAt: rm.created_at,
+        to: '/learning-roadmap',
+        icon: MapIcon,
+        badgeTone:
+          'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+      })
+    }
+
+    for (const iv of interviews) {
+      events.push({
+        id: `iv-${iv.id}`,
+        title: `Mock interview: "${iv.role}"`,
+        meta:
+          iv.overall_score !== null
+            ? `${iv.overall_score}/100`
+            : iv.status === 'in_progress'
+              ? 'In Progress'
+              : 'Completed',
+        createdAt: iv.created_at,
+        to:
+          iv.status === 'in_progress'
+            ? `/mock-interviews/${iv.id}/live`
+            : `/mock-interviews/${iv.id}/report`,
+        icon: MessageSquare,
+        badgeTone:
+          iv.overall_score !== null
+            ? getScoreTone(iv.overall_score).badge
+            : 'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+      })
+    }
+
+    return events
+      .filter((e) => e.createdAt)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 6)
+  }, [resumes, jobMatches, skillGaps, roadmaps, interviews])
+
+  const readinessChartItems = useMemo(() => {
+    if (!readiness?.components) return []
+    return readiness.components.map((comp) => ({
+      key: comp.key,
+      label: `${comp.label} (${comp.effective_weight}%)`,
+      score: comp.available ? comp.score : null,
+      tooltip: comp.details,
+    }))
+  }, [readiness])
+
+  const latestResume = resumes[0] || null
+  const latestJob = jobMatches[0] || null
+  const latestRoadmap = roadmaps[0] || null
+  const completedInterviews = interviews.filter((i) => i.overall_score !== null)
+  const latestRec = recommendations[0] || null
+  const latestPlan = actionPlans[0] || null
+
+  const avgInterviewScore = profile?.mock_interviews?.average_interview_score
+  const roadmapProgressPct = profile?.learning_roadmaps?.has_roadmaps
+    ? profile.learning_roadmaps.overall_progress_percentage
+    : null
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="Personal Career Workspace" />
-
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <section className="mb-8 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/50 p-7">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+    <WorkspaceShell subtitle="Dashboard Overview">
+      {/* Welcome Banner */}
+      <section className="cp-card mb-6 overflow-hidden p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Authenticated Session
+                Active Workspace
               </span>
-              <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Welcome, {user?.full_name}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-300">
-                Your CareerPilot AI workspace is ready. Analyze your resume,
-                check job compatibility, identify skill gaps, and follow your
-                personalized learning roadmap.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link
-                  to="/resume-analysis"
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>Analyze Resume</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/job-matching"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
-                >
-                  <Briefcase className="h-4 w-4" />
-                  <span>Match a Job</span>
-                </Link>
-              </div>
+              <span className="text-xs text-[var(--text-muted)]">
+                Member since {formattedJoinDate}
+              </span>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-3 text-xs text-slate-400">
-              <p>
-                Signed in as{' '}
-                <span className="font-medium text-slate-200">{user?.email}</span>
-              </p>
-              <p className="mt-1">Member since {formattedJoinDate}</p>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              Welcome back, {user?.full_name}
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
+              Track your real placement readiness across resume quality, role
+              matching, skill roadmaps, and mock interviews.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                to="/resume-analysis"
+                className="cp-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
+              >
+                <FileText className="h-4 w-4" />
+                <span>Analyze Resume</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                to="/job-matching"
+                className="cp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
+              >
+                <Briefcase className="h-4 w-4" />
+                <span>Match a Job</span>
+              </Link>
+              <Link
+                to="/mock-interviews"
+                className="cp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>Practice Interview</span>
+              </Link>
+              <Link
+                to="/career-assistant/chat"
+                className="cp-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
+              >
+                <Bot className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+                <span>Ask Career AI</span>
+              </Link>
             </div>
           </div>
-        </section>
 
-        <section className="mb-8 rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-900 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="cp-card-subtle shrink-0 px-4 py-3 text-xs">
+            <p className="font-medium text-[var(--text-muted)]">Signed in account</p>
+            <p className="mt-1 font-semibold text-[var(--text-primary)]">
+              {user?.email}
+            </p>
+            {profile?.completeness && (
+              <p className="mt-1.5 text-[11px] font-medium text-[var(--accent-text)]">
+                {profile.completeness.completed_modules} of{' '}
+                {profile.completeness.total_modules} core modules completed
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Real KPI Metrics Strip */}
+      <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link
+          to="/resume-analysis"
+          className="cp-card group p-5 transition hover:border-indigo-500/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Latest Resume
+            </span>
+            <FileText className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+          </div>
+          {isLoading ? (
+            <Loader2 className="mt-3 h-5 w-5 animate-spin text-indigo-500" />
+          ) : latestResume ? (
+            <>
+              <p
+                className={`mt-2 text-2xl font-bold ${
+                  getScoreTone(latestResume.overall_score).text
+                }`}
+              >
+                {latestResume.overall_score}
+                <span className="text-sm font-normal text-[var(--text-muted)]">
+                  /100
+                </span>
+              </p>
+              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+                {latestResume.original_filename} ({resumes.length} total)
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-xl font-bold text-[var(--text-primary)]">
+                Not Analyzed
+              </p>
+              <p className="mt-1 text-xs font-medium text-[var(--accent-text)]">
+                Upload resume →
+              </p>
+            </>
+          )}
+        </Link>
+
+        <Link
+          to="/job-matching"
+          className="cp-card group p-5 transition hover:border-indigo-500/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Latest Job Match
+            </span>
+            <Briefcase className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+          </div>
+          {isLoading ? (
+            <Loader2 className="mt-3 h-5 w-5 animate-spin text-indigo-500" />
+          ) : latestJob ? (
+            <>
+              <p
+                className={`mt-2 text-2xl font-bold ${
+                  getScoreTone(latestJob.overall_score).text
+                }`}
+              >
+                {latestJob.overall_score}
+                <span className="text-sm font-normal text-[var(--text-muted)]">
+                  /100
+                </span>
+              </p>
+              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+                {latestJob.job_title} ({jobMatches.length} saved)
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-xl font-bold text-[var(--text-primary)]">
+                No Matches
+              </p>
+              <p className="mt-1 text-xs font-medium text-[var(--accent-text)]">
+                Run job match →
+              </p>
+            </>
+          )}
+        </Link>
+
+        <Link
+          to="/learning-roadmap"
+          className="cp-card group p-5 transition hover:border-indigo-500/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Roadmap Progress
+            </span>
+            <MapIcon className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+          </div>
+          {isLoading ? (
+            <Loader2 className="mt-3 h-5 w-5 animate-spin text-indigo-500" />
+          ) : roadmapProgressPct !== null ? (
+            <>
+              <p className="mt-2 text-2xl font-bold text-[var(--accent-text)]">
+                {roadmapProgressPct}%
+              </p>
+              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+                {profile.learning_roadmaps.completed_items}/
+                {profile.learning_roadmaps.total_items} tasks (
+                {latestRoadmap?.target_role || `${roadmaps.length} roadmap(s)`})
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-xl font-bold text-[var(--text-primary)]">
+                Not Created
+              </p>
+              <p className="mt-1 text-xs font-medium text-[var(--accent-text)]">
+                Generate roadmap →
+              </p>
+            </>
+          )}
+        </Link>
+
+        <Link
+          to="/mock-interviews"
+          className="cp-card group p-5 transition hover:border-indigo-500/40"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Mock Interviews
+            </span>
+            <MessageSquare className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+          </div>
+          {isLoading ? (
+            <Loader2 className="mt-3 h-5 w-5 animate-spin text-indigo-500" />
+          ) : avgInterviewScore !== null && avgInterviewScore !== undefined ? (
+            <>
+              <p
+                className={`mt-2 text-2xl font-bold ${
+                  getScoreTone(avgInterviewScore).text
+                }`}
+              >
+                {avgInterviewScore}
+                <span className="text-sm font-normal text-[var(--text-muted)]">
+                  /100
+                </span>
+              </p>
+              <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+                Avg across {completedInterviews.length} scored session(s)
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-xl font-bold text-[var(--text-primary)]">
+                {interviews.length > 0 ? `${interviews.length} Started` : 'No Sessions'}
+              </p>
+              <p className="mt-1 text-xs font-medium text-[var(--accent-text)]">
+                Practice interview →
+              </p>
+            </>
+          )}
+        </Link>
+      </section>
+
+      {/* Readiness Visualization & Profile Completeness */}
+      <div className="mb-6 grid gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Central Intelligence Hub
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                <Activity className="h-3.5 w-3.5" />
+                Placement Intelligence
               </span>
-              <h2 className="mt-2.5 text-xl font-bold text-white">
-                AI Career Assistant &amp; Readiness Hub
+              <h2 className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+                Career Readiness Breakdown
               </h2>
-              <p className="mt-1 max-w-2xl text-sm text-slate-300">
-                View your Career Readiness Score, chat with your personalized AI
-                Career Assistant, explore role recommendations, and track your
-                action plan.
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {readiness?.calculation_explanation ||
+                  'Calculated deterministically from your completed platform modules.'}
               </p>
             </div>
 
             <Link
               to="/career-assistant"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+              className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
             >
-              <LayoutGrid className="h-4 w-4" />
-              <span>Open Career Overview</span>
-              <ArrowRight className="h-4 w-4" />
+              Open Full Overview →
             </Link>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                to: '/career-assistant',
-                label: 'Career Overview',
-                desc: 'Readiness score & profile completeness',
-                icon: LayoutGrid,
-              },
-              {
-                to: '/career-assistant/chat',
-                label: 'AI Career Chat',
-                desc: 'Ask contextual placement questions',
-                icon: Bot,
-              },
-              {
-                to: '/career-assistant/recommendations',
-                label: 'Recommendations',
-                desc: 'Evidence-based career role matches',
-                icon: Compass,
-              },
-              {
-                to: '/career-assistant/action-plan',
-                label: 'Action Plan',
-                desc: 'Prioritized steps & progress tracking',
-                icon: ListTodo,
-              },
-            ].map((item) => {
-              const Icon = item.icon
+          {isLoading ? (
+            <div className="flex items-center gap-2 py-10 text-sm text-[var(--text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+              <span>Computing readiness score...</span>
+            </div>
+          ) : (
+            <div className="mt-5 grid items-center gap-6 sm:grid-cols-12">
+              <div className="flex flex-col items-center justify-center sm:col-span-4">
+                <ScoreRing
+                  score={readiness?.overall_score ?? 0}
+                  isAvailable={Boolean(readiness?.is_calculable)}
+                  label="Readiness"
+                  size={128}
+                  strokeWidth={10}
+                  toneLabels={{
+                    high: 'Interview Ready',
+                    medium: 'Building Momentum',
+                    low: 'Early Stage',
+                    pending: 'Pending Data',
+                  }}
+                />
+              </div>
+              <div className="sm:col-span-8">
+                <ScoreBarChart
+                  items={readinessChartItems}
+                  emptyMessage="Complete any preparation module to compute your readiness chart."
+                />
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <Card className="lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                Profile Completeness
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Complete all 5 steps for maximum AI personalization
+              </p>
+            </div>
+            {profile?.completeness && (
+              <span className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--accent-text)]">
+                {profile.completeness.completeness_percentage}%
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500 transition-all duration-300"
+              style={{
+                width: `${profile?.completeness?.completeness_percentage ?? 0}%`,
+              }}
+            />
+          </div>
+
+          <ul className="mt-5 space-y-2">
+            {COMPLETENESS_LINKS.map((mod) => {
+              const done = Boolean(profile?.completeness?.[mod.key])
               return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 transition hover:border-indigo-500/50 hover:bg-slate-900"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 text-indigo-400" />
-                    <span className="text-sm font-semibold text-white">
-                      {item.label}
+                <li key={mod.key}>
+                  <Link
+                    to={mod.to}
+                    className="cp-card-subtle flex items-center justify-between px-3.5 py-2.5 text-xs transition hover:border-indigo-500/40 hover:bg-[var(--bg-hover)]"
+                  >
+                    <span className="flex items-center gap-2.5 font-medium text-[var(--text-primary)]">
+                      {done ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                      ) : (
+                        <Circle className="h-4 w-4 shrink-0 text-[var(--text-faint)]" />
+                      )}
+                      <span>{mod.label}</span>
                     </span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-400">{item.desc}</p>
-                </Link>
+                    <span className="font-semibold text-[var(--accent-text)]">
+                      {done ? 'Review' : 'Start →'}
+                    </span>
+                  </Link>
+                </li>
               )
             })}
+          </ul>
+        </Card>
+      </div>
+
+      {/* Recent Activity & AI Recommendations / Action Plan Summary */}
+      <div className="mb-8 grid gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-7">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Recent Activity
+              </h2>
+            </div>
+            <span className="text-xs text-[var(--text-muted)]">
+              Real saved history
+            </span>
           </div>
-        </section>
 
-        <section>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-400">
-            Career Preparation Modules
-          </h2>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            {MODULES.map((mod) => {
-              const Icon = mod.icon
-              return (
-                <div
-                  key={mod.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/15 text-indigo-400">
-                          <Icon className="h-5 w-5" />
+          {isLoading ? (
+            <div className="flex items-center gap-2 py-8 text-xs text-[var(--text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+              <span>Loading activity...</span>
+            </div>
+          ) : recentActivity.length === 0 ? (
+            <div className="cp-card-subtle p-6 text-center">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                No recorded activity yet
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Start by uploading your resume or running a skill gap evaluation.
+              </p>
+              <Link
+                to="/resume-analysis"
+                className="cp-btn-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs"
+              >
+                <span>Analyze First Resume</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {recentActivity.map((item) => {
+                const Icon = item.icon
+                return (
+                  <li key={item.id}>
+                    <Link
+                      to={item.to}
+                      className="cp-card-subtle flex items-center justify-between gap-3 px-3.5 py-2.5 transition hover:border-indigo-500/40 hover:bg-[var(--bg-hover)]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                          <Icon className="h-4 w-4" />
                         </div>
-                        <h3 className="text-lg font-semibold text-white">
-                          {mod.title}
-                        </h3>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            {new Date(item.createdAt).toLocaleString()}
+                          </p>
+                        </div>
                       </div>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                          mod.active
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                            : 'border-slate-700 bg-slate-800 text-slate-300'
-                        }`}
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${item.badgeTone}`}
                       >
-                        {mod.badge}
+                        {item.meta}
                       </span>
-                    </div>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
 
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                      {mod.description}
+        <div className="space-y-5 lg:col-span-5">
+          <Card>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
+                <Target className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+                Career Recommendations
+              </h2>
+              <Link
+                to="/career-assistant/recommendations"
+                className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                Explore →
+              </Link>
+            </div>
+
+            {latestRec ? (
+              <div className="cp-card-subtle p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                      Top Recommended Role
+                    </p>
+                    <p className="mt-0.5 truncate text-sm font-bold text-[var(--text-primary)]">
+                      {latestRec.top_role || 'Saved Recommendation Set'}
                     </p>
                   </div>
-
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
-                    {mod.active ? (
-                      <>
-                        <Link
-                          to={mod.to}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
-                        >
-                          <span>{mod.cta}</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                        {mod.secondaryTo && (
-                          <Link
-                            to={mod.secondaryTo}
-                            className="text-xs font-medium text-slate-400 transition hover:text-slate-200"
-                          >
-                            {mod.secondaryCta}
-                          </Link>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-xs font-medium text-slate-500">
-                        Module placeholder — implementation starts in Phase 5
-                      </span>
-                    )}
-                  </div>
+                  {latestRec.top_score !== null && (
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                        getScoreTone(latestRec.top_score).badge
+                      }`}
+                    >
+                      {latestRec.top_score}/100
+                    </span>
+                  )}
                 </div>
-              )
-            })}
-          </div>
-        </section>
-      </main>
-    </div>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  {latestRec.recommendation_count} tailored role(s) in latest set
+                  • {recommendations.length} saved set(s)
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                No career recommendations generated yet.{' '}
+                <Link
+                  to="/career-assistant/recommendations"
+                  className="font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  Generate role matches
+                </Link>{' '}
+                from your profile.
+              </p>
+            )}
+          </Card>
+
+          <Card>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
+                <ListTodo className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+                Career Action Plan
+              </h2>
+              <Link
+                to="/career-assistant/action-plan"
+                className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                Open Plan →
+              </Link>
+            </div>
+
+            {latestPlan ? (
+              <div className="cp-card-subtle p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                    {latestPlan.title}
+                  </p>
+                  <span className="shrink-0 text-xs font-bold text-[var(--accent-text)]">
+                    {latestPlan.completion_percentage}%
+                  </span>
+                </div>
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+                  <div
+                    className="h-full rounded-full bg-indigo-500"
+                    style={{ width: `${latestPlan.completion_percentage}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  {latestPlan.completed_items} of {latestPlan.total_items} action
+                  items completed
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                No action plan created yet.{' '}
+                <Link
+                  to="/career-assistant/action-plan"
+                  className="font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  Build prioritized action checklist
+                </Link>
+                .
+              </p>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Quick Launch All Modules */}
+      <section>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <Sparkles className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+            <span>Platform Modules</span>
+          </h2>
+          <Link
+            to="/career-assistant"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            <span>Career Assistant Hub</span>
+          </Link>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {QUICK_MODULES.map((mod) => {
+            const Icon = mod.icon
+            return (
+              <Link
+                key={mod.id}
+                to={mod.to}
+                className="cp-card group flex flex-col justify-between p-5 transition hover:border-indigo-500/45"
+              >
+                <div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-semibold text-[var(--text-primary)]">
+                      {mod.title}
+                    </h3>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)] sm:text-sm">
+                    {mod.description}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs font-semibold text-[var(--accent-text)]">
+                  <span>{mod.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+    </WorkspaceShell>
   )
 }

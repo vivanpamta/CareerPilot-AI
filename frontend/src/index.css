@@ -1,1 +1,160 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+html.dark {
+  --bg-canvas: #070b14;
+  --bg-surface: #0f1626;
+  --bg-surface-elevated: #141d31;
+  --bg-subtle: #0b111e;
+  --bg-input: #090e1a;
+  --bg-hover: #19243b;
+
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+
+  --sidebar-bg: #090f1d;
+  --sidebar-surface: #111a2e;
+  --sidebar-border: #1b2640;
+  --sidebar-text: #f1f5f9;
+  --sidebar-muted: #94a3b8;
+
+  --header-bg: rgba(11, 17, 30, 0.88);
+  --accent-primary: #4f46e5;
+  --accent-hover: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-text: #a5b4fc;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --shadow-elevated: 0 12px 32px -12px rgba(0, 0, 0, 0.7);
+  --ring-track: #1e293b;
+}
+
+html.light {
+  --bg-canvas: #f3f6fb;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-subtle: #f8fafd;
+  --bg-input: #ffffff;
+  --bg-hover: #f1f5f9;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+
+  /* Hybrid SaaS: Signature crisp dark navy sidebar in Light Mode */
+  --sidebar-bg: #0b1324;
+  --sidebar-surface: #131e36;
+  --sidebar-border: #1e2b45;
+  --sidebar-text: #f8fafc;
+  --sidebar-muted: #94a3b8;
+
+  --header-bg: rgba(255, 255, 255, 0.9);
+  --accent-primary: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --accent-text: #4338ca;
+
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+  --shadow-elevated: 0 12px 28px -10px rgba(15, 23, 42, 0.14);
+  --ring-track: #e2e8f0;
+}
+
+@layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  select option {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+  }
+}
+
+@layer components {
+  .cp-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .cp-card-subtle {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+  }
+
+  .cp-input {
+    width: 100%;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .cp-input::placeholder {
+    color: var(--text-faint);
+  }
+
+  .cp-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  }
+
+  .cp-btn-primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #5b21b6 100%);
+    color: #ffffff;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    box-shadow: 0 2px 10px -2px rgba(79, 70, 229, 0.45);
+    transition: transform 120ms ease, filter 150ms ease, opacity 150ms ease;
+  }
+
+  .cp-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .cp-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .cp-btn-secondary {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    border-radius: 0.75rem;
+    font-weight: 600;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .cp-btn-secondary:hover:not(:disabled) {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+  }
+}

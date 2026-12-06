@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  AlertCircle,
   Bot,
   Loader2,
   MessageSquarePlus,
@@ -17,9 +16,10 @@ import {
   getApiErrorMessage,
   sendChatMessage,
 } from '../api/client'
-import { AppHeader } from '../components/AppHeader'
 import { CareerSubNav } from '../components/CareerSubNav'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import { AlertBanner, Card } from '../components/ui/PagePrimitives'
 
 const STARTER_PROMPTS = [
   'Which job role is most suitable for me?',
@@ -193,259 +193,251 @@ export function CareerChat() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="AI Career Chat Assistant" />
+    <WorkspaceShell subtitle="AI Career Chat Assistant">
+      <CareerSubNav />
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <CareerSubNav />
+      <AlertBanner type="error" message={errorMessage} />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card padding="p-4" className="lg:col-span-4">
+          <button
+            type="button"
+            onClick={handleNewConversation}
+            disabled={isCreating || isSending}
+            className="cp-btn-primary mb-4 flex w-full items-center justify-center gap-2 px-4 py-2.5 text-xs"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-4">
-            <button
-              type="button"
-              onClick={handleNewConversation}
-              disabled={isCreating || isSending}
-              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
-            >
-              {isCreating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <MessageSquarePlus className="h-4 w-4" />
-              )}
-              <span>New Conversation</span>
-            </button>
-
-            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Conversations
-            </h2>
-
-            {isLoadingInit ? (
-              <div className="flex items-center gap-2 py-4 text-xs text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                <span>Loading conversations...</span>
-              </div>
-            ) : conversations.length === 0 ? (
-              <p className="py-3 text-xs text-slate-500">
-                No conversations yet. Send a message or start a new chat.
-              </p>
+            {isCreating ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <ul className="space-y-2">
-                {conversations.map((conv) => {
-                  const isSelected = activeConv?.id === conv.id
-                  return (
-                    <li key={conv.id}>
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleSelectConversation(conv.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            handleSelectConversation(conv.id)
-                          }
-                        }}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
-                          isSelected
-                            ? 'border-indigo-500 bg-indigo-500/10'
-                            : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-slate-200">
-                            {conv.title}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {conv.message_count} messages
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          aria-label={`Delete conversation ${conv.title}`}
-                          disabled={deletingId === conv.id}
-                          onClick={(e) => requestDeleteConversation(e, conv)}
-                          className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
-                        >
-                          {deletingId === conv.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
+              <MessageSquarePlus className="h-4 w-4" />
             )}
-          </aside>
+            <span>New Conversation</span>
+          </button>
 
-          <section className="flex min-h-[540px] flex-col rounded-2xl border border-slate-800 bg-slate-900/60 lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <Bot className="h-5 w-5 text-indigo-400" />
-                <div>
-                  <h1 className="text-sm font-semibold text-white">
-                    {activeConv?.title || 'AI Career Assistant'}
-                  </h1>
-                  <p className="text-[11px] text-slate-400">
-                    Grounded in your CareerPilot AI profile data
-                  </p>
-                </div>
-              </div>
+          <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Conversations
+          </h2>
 
-              {referencedAreas.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {referencedAreas.map((area, idx) => (
-                    <span
-                      key={`ref-${idx}`}
-                      className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] text-indigo-300"
+          {isLoadingInit ? (
+            <div className="flex items-center gap-2 py-4 text-xs text-[var(--text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+              <span>Loading conversations...</span>
+            </div>
+          ) : conversations.length === 0 ? (
+            <p className="py-3 text-xs text-[var(--text-muted)]">
+              No conversations yet. Send a message or start a new chat.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {conversations.map((conv) => {
+                const isSelected = activeConv?.id === conv.id
+                return (
+                  <li key={conv.id}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleSelectConversation(conv.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          handleSelectConversation(conv.id)
+                        }
+                      }}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                        isSelected
+                          ? 'border-indigo-500 bg-[var(--accent-soft)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                      }`}
                     >
-                      Used: {area}
-                    </span>
-                  ))}
-                </div>
-              )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {conv.title}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {conv.message_count} messages
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-label={`Delete conversation ${conv.title}`}
+                        disabled={deletingId === conv.id}
+                        onClick={(e) => requestDeleteConversation(e, conv)}
+                        className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50"
+                      >
+                        {deletingId === conv.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <section className="cp-card flex min-h-[540px] flex-col overflow-hidden lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-5 py-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <Bot className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold text-[var(--text-primary)]">
+                  {activeConv?.title || 'AI Career Assistant'}
+                </h1>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Grounded in your CareerPilot AI profile data
+                </p>
+              </div>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
-              {!activeConv || activeConv.messages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center py-8 text-center">
-                  <Sparkles className="h-10 w-10 text-indigo-400" />
-                  <h2 className="mt-3 text-base font-semibold text-white">
-                    Ask Anything About Your Career Preparation
-                  </h2>
-                  <p className="mt-1.5 max-w-md text-xs text-slate-400">
-                    Your assistant reads your saved resume analysis, job matches,
-                    skill gaps, roadmap progress, and mock interview feedback.
-                  </p>
+            {referencedAreas.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {referencedAreas.map((area, idx) => (
+                  <span
+                    key={`ref-${idx}`}
+                    className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]"
+                  >
+                    Used: {area}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
 
-                  <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
-                    {STARTER_PROMPTS.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        disabled={isSending}
-                        onClick={() => sendMessageText(prompt)}
-                        className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300 transition hover:border-indigo-500 hover:text-white disabled:opacity-50"
+          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            {!activeConv || activeConv.messages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center py-8 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <h2 className="mt-4 text-base font-bold text-[var(--text-primary)]">
+                  Ask Anything About Your Career Preparation
+                </h2>
+                <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
+                  Your assistant reads your saved resume analysis, job matches,
+                  skill gaps, roadmap progress, and mock interview feedback.
+                </p>
+
+                <div className="mt-6 flex max-w-xl flex-wrap justify-center gap-2">
+                  {STARTER_PROMPTS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={isSending}
+                      onClick={() => sendMessageText(prompt)}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-indigo-500/50 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <>
+                {activeConv.messages.map((msg) => {
+                  const isUser = msg.role === 'user'
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`flex gap-3 ${
+                        isUser ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      {!isUser && (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                          <Bot className="h-4 w-4" />
+                        </div>
+                      )}
+
+                      <div
+                        className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap shadow-xs ${
+                          isUser
+                            ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white'
+                            : 'border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                        }`}
                       >
-                        {prompt}
+                        {msg.content}
+                      </div>
+
+                      {isUser && (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                          <UserIcon className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+
+                {isSending && (
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                      <Bot className="h-4 w-4" />
+                    </div>
+                    <div className="cp-card-subtle flex items-center gap-2 px-4 py-3 text-xs text-[var(--text-muted)]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+                      <span>Thinking based on your career profile...</span>
+                    </div>
+                  </div>
+                )}
+
+                {!isSending && followUps.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {followUps.map((q, idx) => (
+                      <button
+                        key={`fu-${idx}`}
+                        type="button"
+                        onClick={() => sendMessageText(q)}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] transition hover:border-indigo-500 hover:bg-[var(--accent-soft)]"
+                      >
+                        {q}
                       </button>
                     ))}
                   </div>
-                </div>
-              ) : (
-                <>
-                  {activeConv.messages.map((msg) => {
-                    const isUser = msg.role === 'user'
-                    return (
-                      <div
-                        key={msg.id}
-                        className={`flex gap-3 ${
-                          isUser ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        {!isUser && (
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600/20 text-indigo-400">
-                            <Bot className="h-4 w-4" />
-                          </div>
-                        )}
+                )}
+              </>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
 
-                        <div
-                          className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
-                            isUser
-                              ? 'bg-indigo-600 text-white'
-                              : 'border border-slate-800 bg-slate-950 text-slate-200'
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
-
-                        {isUser && (
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
-                            <UserIcon className="h-4 w-4" />
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-
-                  {isSending && (
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600/20 text-indigo-400">
-                        <Bot className="h-4 w-4" />
-                      </div>
-                      <div className="flex items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3 text-xs text-slate-400">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
-                        <span>Thinking based on your career profile...</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {!isSending && followUps.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {followUps.map((q, idx) => (
-                        <button
-                          key={`fu-${idx}`}
-                          type="button"
-                          onClick={() => sendMessageText(q)}
-                          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-indigo-300 transition hover:border-indigo-500 hover:text-white"
-                        >
-                          {q}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-              <div ref={messagesEndRef} />
+          <form
+            onSubmit={handleSubmit}
+            className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-2.5">
+              <input
+                id="career-chat-input"
+                type="text"
+                maxLength={2000}
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                disabled={isSending}
+                placeholder="Ask about your career path, resume, skill gaps, or interview readiness..."
+                className="cp-input min-w-0 flex-1 px-4 py-2.5 disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={isSending || !messageInput.trim()}
+                className="cp-btn-primary inline-flex shrink-0 items-center justify-center gap-2 px-4 py-2.5 text-sm"
+              >
+                {isSending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                <span>Send</span>
+              </button>
             </div>
-
-            <form
-              onSubmit={handleSubmit}
-              className="border-t border-slate-800 p-4"
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:gap-2.5">
-                <input
-                  id="career-chat-input"
-                  type="text"
-                  maxLength={2000}
-                  value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  disabled={isSending}
-                  placeholder="Ask about your career path, resume, skill gaps, or interview readiness..."
-                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
-                />
-                <button
-                  type="submit"
-                  disabled={isSending || !messageInput.trim()}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
-                >
-                  {isSending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  <span>Send</span>
-                </button>
-              </div>
-              <p className="mt-1.5 text-right text-[11px] text-slate-500">
-                {messageInput.length}/2000 characters
-              </p>
-            </form>
-          </section>
-        </div>
-      </main>
+            <p className="mt-1.5 text-right text-[11px] text-[var(--text-muted)]">
+              {messageInput.length}/2000 characters
+            </p>
+          </form>
+        </section>
+      </div>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteConv)}
@@ -456,6 +448,6 @@ export function CareerChat() {
         onConfirm={confirmDeleteConversation}
         onCancel={() => setPendingDeleteConv(null)}
       />
-    </div>
+    </WorkspaceShell>
   )
 }

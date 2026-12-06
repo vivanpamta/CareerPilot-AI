@@ -7,9 +7,9 @@ export function PublicOnlyRoute({ children }) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-        <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-5 py-3 text-sm">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
+        <div className="cp-card flex items-center gap-3 px-5 py-3.5 text-sm font-medium">
+          <Loader2 className="h-4 w-4 animate-spin text-indigo-500 dark:text-indigo-400" />
           <span>Loading CareerPilot AI...</span>
         </div>
       </div>

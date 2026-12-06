@@ -20,8 +20,16 @@ import {
   fetchResumeHistory,
   getApiErrorMessage,
 } from '../api/client'
-import { AppHeader } from '../components/AppHeader'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import { ScoreBarChart, ScoreRing } from '../components/ui/DataVisuals'
+import {
+  AlertBanner,
+  Card,
+  EmptyState,
+  PageHeader,
+} from '../components/ui/PagePrimitives'
+import { getScoreTone } from '../components/ui/themeTones'
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx']
@@ -46,58 +54,37 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-function getScoreTone(score) {
-  if (score >= 75) {
-    return {
-      text: 'text-emerald-400',
-      bar: 'bg-emerald-500',
-      badge: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-      label: 'Strong',
-    }
-  }
-  if (score >= 50) {
-    return {
-      text: 'text-amber-400',
-      bar: 'bg-amber-500',
-      badge: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-      label: 'Moderate',
-    }
-  }
-  return {
-    text: 'text-rose-400',
-    bar: 'bg-rose-500',
-    badge: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
-    label: 'Needs Work',
-  }
-}
-
 function BulletCard({ title, items, emptyText, icon: Icon, iconClass }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+    <Card padding="p-5">
       <div className="mb-3 flex items-center gap-2.5">
-        <Icon className={`h-5 w-5 ${iconClass}`} />
-        <h3 className="text-base font-semibold text-white">{title}</h3>
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)]">
+          <Icon className={`h-4 w-4 ${iconClass}`} />
+        </div>
+        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+          {title}
+        </h3>
       </div>
       {items && items.length > 0 ? (
-        <ul className="space-y-2 text-sm text-slate-300">
+        <ul className="space-y-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
           {items.map((item, idx) => (
-            <li key={`${title}-${idx}`} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+            <li key={`${title}-${idx}`} className="flex items-start gap-2.5">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">{emptyText}</p>
+        <p className="text-sm text-[var(--text-muted)]">{emptyText}</p>
       )}
-    </div>
+    </Card>
   )
 }
 
 function TagGroup({ title, items, emptyText }) {
   return (
     <div>
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
         {title}
       </h4>
       {items && items.length > 0 ? (
@@ -105,14 +92,14 @@ function TagGroup({ title, items, emptyText }) {
           {items.map((item, idx) => (
             <span
               key={`${title}-${idx}`}
-              className="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-200"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]"
             >
               {item}
             </span>
           ))}
         </div>
       ) : (
-        <p className="text-xs text-slate-500">{emptyText}</p>
+        <p className="text-xs text-[var(--text-faint)]">{emptyText}</p>
       )}
     </div>
   )
@@ -291,427 +278,382 @@ export function ResumeAnalyzer() {
   const analysis = activeAnalysis?.analysis
   const overallTone = analysis ? getScoreTone(analysis.overall_score) : null
 
+  const sectionChartItems = analysis
+    ? SECTION_LABELS.map(({ key, label }) => ({
+        key,
+        label,
+        score: analysis.section_scores?.[key] ?? 0,
+      }))
+    : []
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="AI Resume Analyzer" />
+    <WorkspaceShell subtitle="AI Resume Analyzer">
+      <PageHeader
+        eyebrow="Resume Intelligence"
+        title="AI Resume Analysis"
+        description="Upload your PDF or DOCX resume (max 5 MB) for section-by-section scoring, extracted profile structure, and targeted improvements."
+      />
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            AI Resume Analysis
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
-            Upload your PDF or DOCX resume (max 5 MB) for structured feedback,
-            section scores, and improvement tips.
-          </p>
-        </div>
+      <AlertBanner type="error" message={errorMessage} />
+      <AlertBanner type="success" message={successMessage} />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-4">
+          <Card padding="p-5">
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Upload Resume
+            </h2>
 
-        {successMessage && (
-          <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-4">
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
-                Upload Resume
-              </h2>
-
-              <div
-                onDragOver={(e) => {
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDragging(true)
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
-                  setIsDragging(true)
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    fileInputRef.current?.click()
-                  }
-                }}
-                className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition ${
-                  isDragging
-                    ? 'border-indigo-400 bg-indigo-500/10'
-                    : 'border-slate-700 bg-slate-950/70 hover:border-slate-600'
-                }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  id="resume-file-input"
-                  type="file"
-                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <UploadCloud className="mx-auto h-9 w-9 text-indigo-400" />
-                <p className="mt-3 text-sm font-medium text-white">
-                  Drag & drop your resume here
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  or click to browse (.pdf, .docx • up to 5 MB)
-                </p>
+                  fileInputRef.current?.click()
+                }
+              }}
+              className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition ${
+                isDragging
+                  ? 'border-indigo-500 bg-[var(--accent-soft)]'
+                  : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] hover:border-indigo-500/50 hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              <input
+                ref={fileInputRef}
+                id="resume-file-input"
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <UploadCloud className="h-6 w-6" />
               </div>
+              <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+                Drag &amp; drop your resume here
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                or click to browse (.pdf, .docx • up to 5 MB)
+              </p>
+            </div>
 
-              {selectedFile && (
-                <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <FileText className="h-4 w-4 shrink-0 text-indigo-400" />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-slate-200">
-                        {selectedFile.name}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {formatFileSize(selectedFile.size)}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Clear selected file"
-                    onClick={() => {
-                      setSelectedFile(null)
-                      if (fileInputRef.current) fileInputRef.current.value = ''
-                    }}
-                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={handleAnalyze}
-                disabled={!selectedFile || isAnalyzing}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isAnalyzing ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Analyzing with Gemini AI...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Analyze Resume</span>
-                  </>
-                )}
-              </button>
-            </section>
-
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <History className="h-4 w-4 text-indigo-400" />
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-                  Analysis History
-                </h2>
-              </div>
-
-              {isLoadingHistory ? (
-                <div className="flex items-center gap-2 py-4 text-sm text-slate-400">
-                  <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                  <span>Loading history...</span>
-                </div>
-              ) : history.length === 0 ? (
-                <p className="py-2 text-sm text-slate-500">
-                  No analyses saved yet. Upload a resume above to get started.
-                </p>
-              ) : (
-                <ul className="space-y-2.5">
-                  {history.map((item) => {
-                    const tone = getScoreTone(item.overall_score)
-                    const isSelected = activeAnalysis?.id === item.id
-                    return (
-                      <li key={item.id}>
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => handleSelectHistory(item.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              handleSelectHistory(item.id)
-                            }
-                          }}
-                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition ${
-                            isSelected
-                              ? 'border-indigo-500 bg-indigo-500/10'
-                              : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-200">
-                              {item.original_filename}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {new Date(item.created_at).toLocaleDateString()} •{' '}
-                              {item.file_type.toUpperCase()}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone.badge}`}
-                            >
-                              {item.overall_score}/100
-                            </span>
-                            {loadingDetailId === item.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                            ) : (
-                              <button
-                                type="button"
-                                aria-label={`Delete ${item.original_filename}`}
-                                disabled={deletingId === item.id}
-                                onClick={(e) => requestDeleteHistory(e, item)}
-                                className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
-                              >
-                                {deletingId === item.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <Trash2 className="h-4 w-4" />
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
-
-          <div className="lg:col-span-8">
-            {!analysis ? (
-              <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center">
-                <FileText className="h-12 w-12 text-slate-600" />
-                <h2 className="mt-4 text-lg font-semibold text-white">
-                  No Resume Analysis Selected
-                </h2>
-                <p className="mt-2 max-w-md text-sm text-slate-400">
-                  Upload a PDF or DOCX resume on the left, or pick a saved entry
-                  from your history to inspect scores and recommendations.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                          {activeAnalysis.file_type.toUpperCase()} •{' '}
-                          {formatFileSize(activeAnalysis.file_size_bytes)}
-                        </span>
-                        <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
-                          {activeAnalysis.model_used}
-                        </span>
-                      </div>
-                      <h2 className="mt-2.5 text-xl font-bold text-white">
-                        {activeAnalysis.original_filename}
-                      </h2>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Analyzed on{' '}
-                        {new Date(activeAnalysis.created_at).toLocaleString()}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-slate-800 bg-slate-950 px-5 py-3 text-center">
-                      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                        Overall Score
-                      </p>
-                      <p className={`mt-1 text-3xl font-bold ${overallTone.text}`}>
-                        {analysis.overall_score}
-                        <span className="text-base font-normal text-slate-500">
-                          /100
-                        </span>
-                      </p>
-                      <span
-                        className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${overallTone.badge}`}
-                      >
-                        {overallTone.label}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full transition-all ${overallTone.bar}`}
-                      style={{ width: `${analysis.overall_score}%` }}
-                    />
-                  </div>
-
-                  <div className="mt-5">
-                    <h3 className="text-sm font-semibold text-white">
-                      Professional Summary Assessment
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-                      {analysis.professional_summary}
+            {selectedFile && (
+              <div className="cp-card-subtle mt-4 flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <FileText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[var(--text-primary)]">
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {formatFileSize(selectedFile.size)} • Ready to analyze
                     </p>
                   </div>
-
-                  <div className="mt-5 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                    <span>{analysis.disclaimer}</span>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                  <h3 className="mb-4 text-base font-semibold text-white">
-                    Section-Wise Scores
-                  </h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {SECTION_LABELS.map(({ key, label }) => {
-                      const score = analysis.section_scores?.[key] ?? 0
-                      const tone = getScoreTone(score)
-                      return (
-                        <div key={key}>
-                          <div className="mb-1.5 flex items-center justify-between text-xs">
-                            <span className="font-medium text-slate-300">
-                              {label}
-                            </span>
-                            <span className={`font-semibold ${tone.text}`}>
-                              {score}/100
-                            </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                            <div
-                              className={`h-full rounded-full ${tone.bar}`}
-                              style={{ width: `${score}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </section>
-
-                <div className="grid gap-5 md:grid-cols-2">
-                  <BulletCard
-                    title="Strengths"
-                    items={analysis.strengths}
-                    emptyText="No major strengths highlighted."
-                    icon={CheckCircle2}
-                    iconClass="text-emerald-400"
-                  />
-                  <BulletCard
-                    title="Weaknesses"
-                    items={analysis.weaknesses}
-                    emptyText="No major weaknesses identified."
-                    icon={AlertTriangle}
-                    iconClass="text-amber-400"
-                  />
                 </div>
-
-                <div className="grid gap-5 md:grid-cols-2">
-                  <BulletCard
-                    title="Improvement Suggestions"
-                    items={analysis.improvement_suggestions}
-                    emptyText="No improvement suggestions provided."
-                    icon={Lightbulb}
-                    iconClass="text-indigo-400"
-                  />
-                  <BulletCard
-                    title="Missing Information"
-                    items={analysis.missing_information}
-                    emptyText="No missing resume details detected."
-                    icon={AlertCircle}
-                    iconClass="text-rose-400"
-                  />
-                </div>
-
-                <BulletCard
-                  title="Actionable Recommendations"
-                  items={analysis.actionable_recommendations}
-                  emptyText="No additional recommendations."
-                  icon={Sparkles}
-                  iconClass="text-indigo-400"
-                />
-
-                <section className="grid gap-5 md:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                    <h3 className="text-base font-semibold text-white">
-                      Formatting & Readability
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                      {analysis.formatting_and_readability_feedback}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                    <h3 className="text-base font-semibold text-white">
-                      Grammar & Writing Quality
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                      {analysis.grammar_and_writing_feedback}
-                    </p>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-                  <h3 className="mb-4 text-base font-semibold text-white">
-                    Extracted Resume Sections
-                  </h3>
-                  <div className="space-y-4">
-                    <TagGroup
-                      title="Technical Skills"
-                      items={analysis.technical_skills}
-                      emptyText="No technical skills listed in the uploaded resume."
-                    />
-                    <TagGroup
-                      title="Soft Skills"
-                      items={analysis.soft_skills}
-                      emptyText="No soft skills explicitly listed in the uploaded resume."
-                    />
-                    <div className="grid gap-4 pt-2 sm:grid-cols-2">
-                      <TagGroup
-                        title="Education"
-                        items={analysis.education}
-                        emptyText="No education details listed."
-                      />
-                      <TagGroup
-                        title="Projects"
-                        items={analysis.projects}
-                        emptyText="No projects listed."
-                      />
-                      <TagGroup
-                        title="Work Experience / Internships"
-                        items={analysis.experience}
-                        emptyText="No work experience or internships listed."
-                      />
-                      <TagGroup
-                        title="Certifications & Achievements"
-                        items={[
-                          ...(analysis.certifications || []),
-                          ...(analysis.achievements || []),
-                        ]}
-                        emptyText="No certifications or achievements listed."
-                      />
-                    </div>
-                  </div>
-                </section>
+                <button
+                  type="button"
+                  aria-label="Clear selected file"
+                  onClick={() => {
+                    setSelectedFile(null)
+                    if (fileInputRef.current) fileInputRef.current.value = ''
+                  }}
+                  className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             )}
-          </div>
+
+            <button
+              type="button"
+              onClick={handleAnalyze}
+              disabled={!selectedFile || isAnalyzing}
+              className="cp-btn-primary mt-4 flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Analyzing with Gemini AI...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>Analyze Resume</span>
+                </>
+              )}
+            </button>
+          </Card>
+
+          <Card padding="p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <History className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Analysis History
+              </h2>
+            </div>
+
+            {isLoadingHistory ? (
+              <div className="flex items-center gap-2 py-4 text-sm text-[var(--text-muted)]">
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                <span>Loading history...</span>
+              </div>
+            ) : history.length === 0 ? (
+              <p className="py-2 text-sm text-[var(--text-muted)]">
+                No analyses saved yet. Upload a resume above to get started.
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {history.map((item) => {
+                  const tone = getScoreTone(item.overall_score)
+                  const isSelected = activeAnalysis?.id === item.id
+                  return (
+                    <li key={item.id}>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleSelectHistory(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            handleSelectHistory(item.id)
+                          }
+                        }}
+                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition ${
+                          isSelected
+                            ? 'border-indigo-500 bg-[var(--accent-soft)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                            {item.original_filename}
+                          </p>
+                          <p className="text-xs text-[var(--text-muted)]">
+                            {new Date(item.created_at).toLocaleDateString()} •{' '}
+                            {item.file_type.toUpperCase()}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone.badge}`}
+                          >
+                            {item.overall_score}/100
+                          </span>
+                          {loadingDetailId === item.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Delete ${item.original_filename}`}
+                              disabled={deletingId === item.id}
+                              onClick={(e) => requestDeleteHistory(e, item)}
+                              className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 disabled:opacity-50"
+                            >
+                              {deletingId === item.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Card>
         </div>
-      </main>
+
+        <div className="lg:col-span-8">
+          {!analysis ? (
+            <EmptyState
+              icon={FileText}
+              title="No Resume Analysis Selected"
+              description="Upload a PDF or DOCX resume on the left, or select a saved analysis from your history to inspect scores and recommendations."
+            />
+          ) : (
+            <div className="space-y-6">
+              <Card>
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                        {activeAnalysis.file_type.toUpperCase()} •{' '}
+                        {formatFileSize(activeAnalysis.file_size_bytes)}
+                      </span>
+                      <span className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-text)]">
+                        {activeAnalysis.model_used}
+                      </span>
+                    </div>
+                    <h2 className="mt-3 break-words text-xl font-bold text-[var(--text-primary)]">
+                      {activeAnalysis.original_filename}
+                    </h2>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Analyzed on{' '}
+                      {new Date(activeAnalysis.created_at).toLocaleString()}
+                    </p>
+
+                    <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+                      <div
+                        className={`h-full rounded-full transition-all ${overallTone.bar}`}
+                        style={{ width: `${analysis.overall_score}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="cp-card-subtle flex shrink-0 items-center justify-center px-5 py-3">
+                    <ScoreRing
+                      score={analysis.overall_score}
+                      label={overallTone.label}
+                      size={104}
+                      strokeWidth={9}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Professional Summary Assessment
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {analysis.professional_summary}
+                  </p>
+                </div>
+
+                <div className="cp-card-subtle mt-4 flex items-start gap-2.5 p-3 text-xs text-[var(--text-muted)]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{analysis.disclaimer}</span>
+                </div>
+              </Card>
+
+              <Card>
+                <h3 className="mb-4 text-base font-bold text-[var(--text-primary)]">
+                  Section-Wise Score Breakdown
+                </h3>
+                <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  <ScoreBarChart items={sectionChartItems.slice(0, 5)} />
+                  <ScoreBarChart items={sectionChartItems.slice(5)} />
+                </div>
+              </Card>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <BulletCard
+                  title="Strengths"
+                  items={analysis.strengths}
+                  emptyText="No major strengths highlighted."
+                  icon={CheckCircle2}
+                  iconClass="text-emerald-600 dark:text-emerald-400"
+                />
+                <BulletCard
+                  title="Weaknesses"
+                  items={analysis.weaknesses}
+                  emptyText="No major weaknesses identified."
+                  icon={AlertTriangle}
+                  iconClass="text-amber-600 dark:text-amber-400"
+                />
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <BulletCard
+                  title="Improvement Suggestions"
+                  items={analysis.improvement_suggestions}
+                  emptyText="No improvement suggestions provided."
+                  icon={Lightbulb}
+                  iconClass="text-indigo-600 dark:text-indigo-400"
+                />
+                <BulletCard
+                  title="Missing Information"
+                  items={analysis.missing_information}
+                  emptyText="No missing resume details detected."
+                  icon={AlertCircle}
+                  iconClass="text-rose-600 dark:text-rose-400"
+                />
+              </div>
+
+              <BulletCard
+                title="Actionable Recommendations"
+                items={analysis.actionable_recommendations}
+                emptyText="No additional recommendations."
+                icon={Sparkles}
+                iconClass="text-indigo-600 dark:text-indigo-400"
+              />
+
+              <section className="grid gap-5 md:grid-cols-2">
+                <Card padding="p-5">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    Formatting &amp; Readability
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {analysis.formatting_and_readability_feedback}
+                  </p>
+                </Card>
+                <Card padding="p-5">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    Grammar &amp; Writing Quality
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {analysis.grammar_and_writing_feedback}
+                  </p>
+                </Card>
+              </section>
+
+              <Card>
+                <h3 className="mb-4 text-base font-bold text-[var(--text-primary)]">
+                  Extracted Resume Sections
+                </h3>
+                <div className="space-y-4">
+                  <TagGroup
+                    title="Technical Skills"
+                    items={analysis.technical_skills}
+                    emptyText="No technical skills listed in the uploaded resume."
+                  />
+                  <TagGroup
+                    title="Soft Skills"
+                    items={analysis.soft_skills}
+                    emptyText="No soft skills explicitly listed in the uploaded resume."
+                  />
+                  <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-2">
+                    <TagGroup
+                      title="Education"
+                      items={analysis.education}
+                      emptyText="No education details listed."
+                    />
+                    <TagGroup
+                      title="Projects"
+                      items={analysis.projects}
+                      emptyText="No projects listed."
+                    />
+                    <TagGroup
+                      title="Work Experience / Internships"
+                      items={analysis.experience}
+                      emptyText="No work experience or internships listed."
+                    />
+                    <TagGroup
+                      title="Certifications & Achievements"
+                      items={[
+                        ...(analysis.certifications || []),
+                        ...(analysis.achievements || []),
+                      ]}
+                      emptyText="No certifications or achievements listed."
+                    />
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}
@@ -722,6 +664,6 @@ export function ResumeAnalyzer() {
         onConfirm={confirmDeleteHistory}
         onCancel={() => setPendingDelete(null)}
       />
-    </div>
+    </WorkspaceShell>
   )
 }

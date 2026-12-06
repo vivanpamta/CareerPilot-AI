@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle,
   ArrowRight,
   Clock,
   FileText,
@@ -20,8 +19,14 @@ import {
   getApiErrorMessage,
   startMockInterview,
 } from '../api/client'
-import { AppHeader } from '../components/AppHeader'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import {
+  AlertBanner,
+  Card,
+  PageHeader,
+} from '../components/ui/PagePrimitives'
+import { getScoreTone } from '../components/ui/themeTones'
 
 const FALLBACK_ROLES = [
   'Python Developer',
@@ -44,18 +49,21 @@ function getStatusBadge(status) {
   if (status === 'completed') {
     return {
       label: 'Completed',
-      classes: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+      classes:
+        'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     }
   }
   if (status === 'ended_early') {
     return {
       label: 'Ended Early',
-      classes: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+      classes:
+        'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     }
   }
   return {
     label: 'In Progress',
-    classes: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
+    classes:
+      'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
   }
 }
 
@@ -170,29 +178,20 @@ export function MockInterviewSetup() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="AI Mock Interview System" />
-
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              AI Mock Interviews
-            </h1>
-            <p className="mt-1.5 text-sm text-slate-400">
-              Practice one-on-one interviews tailored to your role, resume, and
-              job description with detailed rubric feedback.
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1">
+    <WorkspaceShell subtitle="AI Mock Interview System" maxWidthClass="max-w-5xl">
+      <PageHeader
+        eyebrow="Interactive Interview Simulator"
+        title="AI Mock Interviews"
+        description="Practice one-on-one interviews tailored to your target role, resume, and job description with weighted rubric scoring."
+        actions={
+          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xs">
             <button
               type="button"
               onClick={() => switchTab('setup')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                 activeTab === 'setup'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Play className="h-3.5 w-3.5" />
@@ -203,344 +202,348 @@ export function MockInterviewSetup() {
               onClick={() => switchTab('history')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                 activeTab === 'history'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <History className="h-3.5 w-3.5" />
-              <span>History & Reports ({history.length})</span>
+              <span>History &amp; Reports ({history.length})</span>
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+      <AlertBanner type="error" message={errorMessage} />
 
-        {activeTab === 'setup' ? (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8">
-            <div className="mb-6 flex items-center gap-2.5">
-              <MessageSquare className="h-5 w-5 text-indigo-400" />
-              <h2 className="text-lg font-semibold text-white">
+      {activeTab === 'setup' ? (
+        <Card padding="p-6 sm:p-8">
+          <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-subtle)] pb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              <MessageSquare className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
                 Configure Your Interview Session
               </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Questions are generated dynamically one at a time based on your
+                selected setup.
+              </p>
             </div>
+          </div>
 
-            {isLoadingInit ? (
-              <div className="flex items-center gap-2 py-8 text-sm text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                <span>Loading roles and saved resumes...</span>
-              </div>
-            ) : (
-              <form onSubmit={handleStart} noValidate className="space-y-6">
-                <div className="grid gap-5 md:grid-cols-2">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label
-                        htmlFor="interview-role-select"
-                        className="text-xs font-medium text-slate-300"
-                      >
-                        Interview Role *
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setUseCustomRole((prev) => !prev)}
-                        className="text-xs font-medium text-indigo-400 hover:text-indigo-300"
-                      >
-                        {useCustomRole
-                          ? 'Choose predefined role'
-                          : 'Enter custom role'}
-                      </button>
-                    </div>
-
-                    {useCustomRole ? (
-                      <input
-                        id="interview-custom-role"
-                        type="text"
-                        value={customRoleInput}
-                        onChange={(e) => setCustomRoleInput(e.target.value)}
-                        placeholder="e.g. Site Reliability Engineer"
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-                      />
-                    ) : (
-                      <select
-                        id="interview-role-select"
-                        value={selectedRole}
-                        onChange={(e) => setSelectedRole(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                      >
-                        {roles.map((role) => (
-                          <option key={role} value={role}>
-                            {role}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+          {isLoadingInit ? (
+            <div className="flex items-center gap-2 py-8 text-sm text-[var(--text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+              <span>Loading roles and saved resumes...</span>
+            </div>
+          ) : (
+            <form onSubmit={handleStart} noValidate className="space-y-6">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor={
+                        useCustomRole
+                          ? 'interview-custom-role'
+                          : 'interview-role-select'
+                      }
+                      className="text-xs font-semibold text-[var(--text-secondary)]"
+                    >
+                      Interview Role *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setUseCustomRole((prev) => !prev)}
+                      className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
+                    >
+                      {useCustomRole
+                        ? 'Choose predefined role'
+                        : 'Enter custom role'}
+                    </button>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="interview-resume-select"
-                      className="mb-1.5 block text-xs font-medium text-slate-300"
-                    >
-                      Personalize With Resume (Optional)
-                    </label>
+                  {useCustomRole ? (
+                    <input
+                      id="interview-custom-role"
+                      type="text"
+                      value={customRoleInput}
+                      onChange={(e) => setCustomRoleInput(e.target.value)}
+                      placeholder="e.g. Site Reliability Engineer"
+                      className="cp-input px-3.5 py-2.5"
+                    />
+                  ) : (
                     <select
-                      id="interview-resume-select"
-                      value={selectedResumeId}
-                      onChange={(e) => setSelectedResumeId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                      id="interview-role-select"
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value)}
+                      className="cp-input px-3.5 py-2.5"
                     >
-                      <option value="">
-                        No resume (role-based questions only)
-                      </option>
-                      {resumes.map((res) => (
-                        <option key={res.id} value={res.id}>
-                          {res.original_filename} ({res.overall_score}/100)
+                      {roles.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
                         </option>
                       ))}
                     </select>
-                    {resumes.length === 0 && (
-                      <p className="mt-1 text-[11px] text-slate-500">
-                        Optional: upload a resume in{' '}
-                        <Link
-                          to="/resume-analysis"
-                          className="text-indigo-400 hover:underline"
-                        >
-                          Resume Analysis
-                        </Link>{' '}
-                        to personalize questions.
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-5 md:grid-cols-3">
-                  <div>
-                    <span className="mb-2 block text-xs font-medium text-slate-300">
-                      Interview Type
-                    </span>
-                    <div className="space-y-2">
-                      {INTERVIEW_TYPES.map((type) => (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => setInterviewType(type)}
-                          className={`w-full rounded-xl border px-3.5 py-2 text-left text-sm font-medium transition ${
-                            interviewType === type
-                              ? 'border-indigo-500 bg-indigo-600/20 text-white'
-                              : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                          }`}
-                        >
-                          {type}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="mb-2 block text-xs font-medium text-slate-300">
-                      Difficulty Level
-                    </span>
-                    <div className="space-y-2">
-                      {DIFFICULTIES.map((level) => (
-                        <button
-                          key={level}
-                          type="button"
-                          onClick={() => setDifficulty(level)}
-                          className={`w-full rounded-xl border px-3.5 py-2 text-left text-sm font-medium transition ${
-                            difficulty === level
-                              ? 'border-indigo-500 bg-indigo-600/20 text-white'
-                              : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                          }`}
-                        >
-                          {level}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="mb-2 block text-xs font-medium text-slate-300">
-                      Number of Questions
-                    </span>
-                    <div className="space-y-2">
-                      {QUESTION_COUNTS.map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          onClick={() => setTotalQuestions(count)}
-                          className={`w-full rounded-xl border px-3.5 py-2 text-left text-sm font-medium transition ${
-                            totalQuestions === count
-                              ? 'border-indigo-500 bg-indigo-600/20 text-white'
-                              : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                          }`}
-                        >
-                          {count} Questions
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 <div>
                   <label
-                    htmlFor="interview-jd-input"
-                    className="mb-1.5 block text-xs font-medium text-slate-300"
+                    htmlFor="interview-resume-select"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
                   >
-                    Job Description (Optional)
+                    Personalize With Resume (Optional)
                   </label>
-                  <textarea
-                    id="interview-jd-input"
-                    rows={4}
-                    value={jobDescription}
-                    onChange={(e) => setJobDescription(e.target.value)}
-                    placeholder="Paste a target job description to tailor questions to specific role requirements..."
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-5">
-                  <p className="text-xs text-slate-400">
-                    Questions are generated one at a time and evaluated using a
-                    fixed weighted rubric.
-                  </p>
-
-                  <button
-                    type="submit"
-                    disabled={isStarting}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
+                  <select
+                    id="interview-resume-select"
+                    value={selectedResumeId}
+                    onChange={(e) => setSelectedResumeId(e.target.value)}
+                    className="cp-input px-3.5 py-2.5"
                   >
-                    {isStarting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Starting Interview...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4" />
-                        <span>Start Interview</span>
-                      </>
-                    )}
-                  </button>
+                    <option value="">
+                      No resume (role-based questions only)
+                    </option>
+                    {resumes.map((res) => (
+                      <option key={res.id} value={res.id}>
+                        {res.original_filename} ({res.overall_score}/100)
+                      </option>
+                    ))}
+                  </select>
+                  {resumes.length === 0 && (
+                    <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                      Optional: upload a resume in{' '}
+                      <Link
+                        to="/resume-analysis"
+                        className="font-semibold text-[var(--accent-text)] hover:underline"
+                      >
+                        Resume Analysis
+                      </Link>{' '}
+                      to personalize questions.
+                    </p>
+                  )}
                 </div>
-              </form>
-            )}
-          </section>
-        ) : (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-white">
-                Previous Mock Interviews
-              </h2>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-3">
+                <div>
+                  <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
+                    Interview Type
+                  </span>
+                  <div className="space-y-2">
+                    {INTERVIEW_TYPES.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setInterviewType(type)}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                          interviewType === type
+                            ? 'border-indigo-500 bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
+                    Difficulty Level
+                  </span>
+                  <div className="space-y-2">
+                    {DIFFICULTIES.map((level) => (
+                      <button
+                        key={level}
+                        type="button"
+                        onClick={() => setDifficulty(level)}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                          difficulty === level
+                            ? 'border-indigo-500 bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        {level}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
+                    Number of Questions
+                  </span>
+                  <div className="space-y-2">
+                    {QUESTION_COUNTS.map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => setTotalQuestions(count)}
+                        className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                          totalQuestions === count
+                            ? 'border-indigo-500 bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        {count} Questions
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="interview-jd-input"
+                  className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]"
+                >
+                  Job Description (Optional)
+                </label>
+                <textarea
+                  id="interview-jd-input"
+                  rows={4}
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  placeholder="Paste a target job description to tailor questions to specific role requirements..."
+                  className="cp-input px-3.5 py-2.5"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-5">
+                <p className="text-xs text-[var(--text-muted)]">
+                  Each answer is scored on a fixed 5-dimension rubric (Technical
+                  Correctness, Understanding, Relevance, Clarity, Completeness).
+                </p>
+
+                <button
+                  type="submit"
+                  disabled={isStarting}
+                  className="cp-btn-primary inline-flex items-center gap-2 px-6 py-2.5 text-sm"
+                >
+                  {isStarting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Starting Interview...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>Start Interview</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </Card>
+      ) : (
+        <Card>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              Previous Mock Interviews
+            </h2>
+            <button
+              type="button"
+              onClick={() => switchTab('setup')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>New Interview</span>
+            </button>
+          </div>
+
+          {history.length === 0 ? (
+            <div className="cp-card-subtle border-dashed p-8 text-center">
+              <MessageSquare className="mx-auto h-10 w-10 text-[var(--text-faint)]" />
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                You haven&apos;t taken any mock interviews yet.
+              </p>
               <button
                 type="button"
                 onClick={() => switchTab('setup')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+                className="cp-btn-primary mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs"
               >
-                <Play className="h-3.5 w-3.5" />
-                <span>New Interview</span>
+                <span>Start Your First Interview</span>
               </button>
             </div>
-
-            {history.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center">
-                <MessageSquare className="mx-auto h-10 w-10 text-slate-600" />
-                <p className="mt-3 text-sm text-slate-400">
-                  You haven&apos;t taken any mock interviews yet.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => switchTab('setup')}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-                >
-                  <span>Start Your First Interview</span>
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {history.map((item) => {
-                  const badge = getStatusBadge(item.status)
-                  const isActive = item.status === 'in_progress'
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-white">
-                            {item.role}
-                          </h3>
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.classes}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-400">
-                          {item.interview_type} • {item.difficulty} •{' '}
-                          {item.answered_questions}/{item.total_questions}{' '}
-                          answered •{' '}
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {new Date(item.created_at).toLocaleString()}
-                          </span>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        {item.overall_score !== null && (
-                          <div className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-center">
-                            <span className="text-sm font-bold text-indigo-300">
-                              {item.overall_score}/100
-                            </span>
-                          </div>
-                        )}
-
-                        <Link
-                          to={
-                            isActive
-                              ? `/mock-interviews/${item.id}/live`
-                              : `/mock-interviews/${item.id}/report`
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+          ) : (
+            <div className="space-y-3">
+              {history.map((item) => {
+                const badge = getStatusBadge(item.status)
+                const isActive = item.status === 'in_progress'
+                return (
+                  <div
+                    key={item.id}
+                    className="cp-card-subtle flex flex-wrap items-center justify-between gap-4 p-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-[var(--text-primary)]">
+                          {item.role}
+                        </h3>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.classes}`}
                         >
-                          <FileText className="h-3.5 w-3.5" />
-                          <span>
-                            {isActive ? 'Resume' : 'View Report'}
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-
-                        <button
-                          type="button"
-                          aria-label={`Delete interview ${item.role}`}
-                          disabled={deletingId === item.id}
-                          onClick={() => setPendingDeleteInterview(item)}
-                          className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
-                        >
-                          {deletingId === item.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-4 w-4" />
-                          )}
-                        </button>
+                          {badge.label}
+                        </span>
                       </div>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        {item.interview_type} • {item.difficulty} •{' '}
+                        {item.answered_questions}/{item.total_questions}{' '}
+                        answered •{' '}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {new Date(item.created_at).toLocaleString()}
+                        </span>
+                      </p>
                     </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-        )}
-      </main>
+
+                    <div className="flex items-center gap-2.5">
+                      {item.overall_score !== null && (
+                        <span
+                          className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                            getScoreTone(item.overall_score).badge
+                          }`}
+                        >
+                          {item.overall_score}/100
+                        </span>
+                      )}
+
+                      <Link
+                        to={
+                          isActive
+                            ? `/mock-interviews/${item.id}/live`
+                            : `/mock-interviews/${item.id}/report`
+                        }
+                        className="cp-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>{isActive ? 'Resume' : 'View Report'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+
+                      <button
+                        type="button"
+                        aria-label={`Delete interview ${item.role}`}
+                        disabled={deletingId === item.id}
+                        onClick={() => setPendingDeleteInterview(item)}
+                        className="cp-btn-secondary p-2 text-[var(--text-muted)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-300 disabled:opacity-50"
+                      >
+                        {deletingId === item.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </Card>
+      )}
 
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteInterview)}
@@ -551,6 +554,6 @@ export function MockInterviewSetup() {
         onConfirm={confirmDeleteInterview}
         onCancel={() => setPendingDeleteInterview(null)}
       />
-    </div>
+    </WorkspaceShell>
   )
 }

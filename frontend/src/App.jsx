@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { PublicOnlyRoute } from './components/PublicOnlyRoute'
 import { AuthProvider } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 
 const Home = lazy(() =>
   import('./pages/Home').then((m) => ({ default: m.Home }))
@@ -67,9 +68,9 @@ const CareerActionPlan = lazy(() =>
 
 function RouteLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-      <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-5 py-3 text-sm">
-        <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
+      <div className="cp-card flex items-center gap-3 px-5 py-3.5 text-sm font-medium">
+        <Loader2 className="h-4 w-4 animate-spin text-indigo-500 dark:text-indigo-400" />
         <span>Loading workspace...</span>
       </div>
     </div>
@@ -78,8 +79,9 @@ function RouteLoader() {
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -200,6 +202,7 @@ function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   )
 }
 

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AlertCircle,
-  CheckCircle2,
   Compass,
   FolderGit2,
   History,
@@ -16,30 +14,16 @@ import {
   generateCareerRecommendations,
   getApiErrorMessage,
 } from '../api/client'
-import { AppHeader } from '../components/AppHeader'
 import { CareerSubNav } from '../components/CareerSubNav'
-
-function getSuitabilityTone(score) {
-  if (score >= 75) {
-    return {
-      text: 'text-emerald-400',
-      bar: 'bg-emerald-500',
-      badge: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-    }
-  }
-  if (score >= 50) {
-    return {
-      text: 'text-amber-400',
-      bar: 'bg-amber-500',
-      badge: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-    }
-  }
-  return {
-    text: 'text-rose-400',
-    bar: 'bg-rose-500',
-    badge: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
-  }
-}
+import { WorkspaceShell } from '../components/WorkspaceShell'
+import { ScoreRing } from '../components/ui/DataVisuals'
+import {
+  AlertBanner,
+  Card,
+  EmptyState,
+  PageHeader,
+} from '../components/ui/PagePrimitives'
+import { getScoreTone } from '../components/ui/themeTones'
 
 export function CareerRecommendations() {
   const [history, setHistory] = useState([])
@@ -115,28 +99,19 @@ export function CareerRecommendations() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <AppHeader subtitle="AI Career Recommendations" />
+    <WorkspaceShell subtitle="AI Career Recommendations">
+      <CareerSubNav />
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        <CareerSubNav />
-
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Personalized Career Recommendations
-            </h1>
-            <p className="mt-1.5 text-sm text-slate-400">
-              Evidence-based role suggestions grounded in your CareerPilot AI
-              profile.
-            </p>
-          </div>
-
+      <PageHeader
+        eyebrow="Role Discovery"
+        title="Personalized Career Recommendations"
+        description="Evidence-based role suggestions synthesized from your analyzed resume, skills, and placement history."
+        actions={
           <button
             type="button"
             onClick={handleGenerate}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
+            className="cp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
           >
             {isGenerating ? (
               <>
@@ -150,238 +125,215 @@ export function CareerRecommendations() {
               </>
             )}
           </button>
-        </div>
+        }
+      />
 
-        {errorMessage && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMessage}</span>
+      <AlertBanner type="error" message={errorMessage} />
+      <AlertBanner type="success" message={successMessage} />
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card padding="p-5" className="lg:col-span-3">
+          <div className="mb-3 flex items-center gap-2">
+            <History className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Saved Sets
+            </h2>
           </div>
-        )}
 
-        {successMessage && (
-          <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-3">
-            <div className="mb-3 flex items-center gap-2">
-              <History className="h-4 w-4 text-indigo-400" />
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Saved Sets
-              </h2>
+          {isLoadingInit ? (
+            <div className="flex items-center gap-2 py-4 text-xs text-[var(--text-muted)]">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+              <span>Loading...</span>
             </div>
-
-            {isLoadingInit ? (
-              <div className="flex items-center gap-2 py-4 text-xs text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                <span>Loading...</span>
-              </div>
-            ) : history.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                No recommendation sets saved yet.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {history.map((item) => {
-                  const isSelected = activeRec?.id === item.id
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectHistory(item.id)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
-                          isSelected
-                            ? 'border-indigo-500 bg-indigo-500/10'
-                            : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-white">
-                            {item.top_role || 'Career Set'}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {new Date(item.created_at).toLocaleDateString()} •{' '}
-                            {item.recommendation_count} roles
-                          </p>
-                        </div>
-                        {loadingId === item.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
-                        ) : (
-                          item.top_score !== null && (
-                            <span className="shrink-0 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
-                              {item.top_score}
-                            </span>
-                          )
-                        )}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </aside>
-
-          <div className="lg:col-span-9">
-            {!activeRec ? (
-              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center">
-                <Compass className="h-12 w-12 text-slate-600" />
-                <h2 className="mt-4 text-lg font-semibold text-white">
-                  No Recommendations Yet
-                </h2>
-                <p className="mt-2 max-w-md text-sm text-slate-400">
-                  Click &quot;Generate Recommendations&quot; to analyze your
-                  profile evidence and rank suitable career roles.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                  <p className="text-sm leading-relaxed text-slate-200">
-                    {activeRec.data.profile_basis_summary}
-                  </p>
-                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{activeRec.data.disclaimer}</span>
-                  </div>
-                </section>
-
-                {activeRec.data.recommendations.map((rec, idx) => {
-                  const tone = getSuitabilityTone(rec.suitability_score)
-                  return (
-                    <section
-                      key={`rec-${idx}`}
-                      className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
+          ) : history.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">
+              No recommendation sets saved yet.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {history.map((item) => {
+                const isSelected = activeRec?.id === item.id
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectHistory(item.id)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
+                        isSelected
+                          ? 'border-indigo-500 bg-[var(--accent-soft)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                      }`}
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                          <span className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
-                            Recommendation #{idx + 1}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {item.top_role || 'Career Set'}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {new Date(item.created_at).toLocaleDateString()} •{' '}
+                          {item.recommendation_count} roles
+                        </p>
+                      </div>
+                      {loadingId === item.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
+                      ) : (
+                        item.top_score !== null && (
+                          <span className="shrink-0 rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">
+                            {item.top_score}
                           </span>
-                          <h2 className="mt-1 text-xl font-bold text-white">
-                            {rec.role_title}
-                          </h2>
-                        </div>
+                        )
+                      )}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
 
-                        <div className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2 text-center">
-                          <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                            Suitability Estimate
-                          </p>
-                          <p className={`text-2xl font-bold ${tone.text}`}>
-                            {rec.suitability_score}/100
-                          </p>
+        <div className="lg:col-span-9">
+          {!activeRec ? (
+            <EmptyState
+              icon={Compass}
+              title="No Recommendations Yet"
+              description='Click "Generate Recommendations" to analyze your profile evidence and rank suitable career roles.'
+            />
+          ) : (
+            <div className="space-y-6">
+              <Card padding="p-5">
+                <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                  {activeRec.data.profile_basis_summary}
+                </p>
+                <div className="cp-card-subtle mt-3 flex items-start gap-2.5 p-3 text-xs text-[var(--text-muted)]">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{activeRec.data.disclaimer}</span>
+                </div>
+              </Card>
+
+              {activeRec.data.recommendations.map((rec, idx) => {
+                const tone = getScoreTone(rec.suitability_score)
+                return (
+                  <Card key={`rec-${idx}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-text)]">
+                          Recommendation #{idx + 1}
+                        </span>
+                        <h2 className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+                          {rec.role_title}
+                        </h2>
+                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--ring-track)]">
+                          <div
+                            className={`h-full rounded-full ${tone.bar}`}
+                            style={{ width: `${rec.suitability_score}%` }}
+                          />
                         </div>
                       </div>
 
-                      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                        <div
-                          className={`h-full rounded-full ${tone.bar}`}
-                          style={{ width: `${rec.suitability_score}%` }}
+                      <div className="cp-card-subtle flex shrink-0 items-center justify-center px-4 py-2.5">
+                        <ScoreRing
+                          score={rec.suitability_score}
+                          label="Suitability"
+                          size={88}
+                          strokeWidth={8}
                         />
                       </div>
+                    </div>
 
-                      <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        <div>
-                          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                            Why Recommended
-                          </h3>
-                          <ul className="space-y-1.5 text-xs text-slate-300">
-                            {rec.reasons.map((r, rIdx) => (
-                              <li key={`r-${idx}-${rIdx}`}>• {r}</li>
-                            ))}
-                          </ul>
-                        </div>
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      <div>
+                        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Why Recommended
+                        </h3>
+                        <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {rec.reasons.map((r, rIdx) => (
+                            <li key={`r-${idx}-${rIdx}`}>• {r}</li>
+                          ))}
+                        </ul>
+                      </div>
 
-                        <div>
-                          <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                            <Lightbulb className="h-3.5 w-3.5 text-indigo-400" />
-                            Recommended Next Actions
-                          </h3>
-                          <ul className="space-y-1.5 text-xs text-slate-300">
-                            {rec.recommended_next_actions.map((a, aIdx) => (
-                              <li key={`a-${idx}-${aIdx}`}>• {a}</li>
-                            ))}
-                          </ul>
+                      <div>
+                        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          <Lightbulb className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+                          Recommended Next Actions
+                        </h3>
+                        <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {rec.recommended_next_actions.map((a, aIdx) => (
+                            <li key={`a-${idx}-${aIdx}`}>• {a}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-4 border-t border-[var(--border-subtle)] pt-4 md:grid-cols-3">
+                      <div>
+                        <h4 className="mb-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                          Relevant Existing Skills
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {rec.relevant_existing_skills.map((s, sIdx) => (
+                            <span
+                              key={`es-${idx}-${sIdx}`}
+                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                            >
+                              {s}
+                            </span>
+                          ))}
                         </div>
                       </div>
 
-                      <div className="mt-4 grid gap-4 border-t border-slate-800 pt-4 md:grid-cols-3">
-                        <div>
-                          <h4 className="mb-2 text-xs font-semibold text-emerald-300">
-                            Relevant Existing Skills
-                          </h4>
-                          <div className="flex flex-wrap gap-1.5">
-                            {rec.relevant_existing_skills.map((s, sIdx) => (
-                              <span
-                                key={`es-${idx}-${sIdx}`}
-                                className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div>
-                          <h4 className="mb-2 text-xs font-semibold text-rose-300">
-                            Missing Skills
-                          </h4>
-                          <div className="flex flex-wrap gap-1.5">
-                            {rec.missing_skills.map((s, sIdx) => (
-                              <span
-                                key={`ms-${idx}-${sIdx}`}
-                                className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] text-rose-300"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div>
-                          <h4 className="mb-2 text-xs font-semibold text-amber-300">
-                            Skills to Improve
-                          </h4>
-                          <div className="flex flex-wrap gap-1.5">
-                            {rec.skills_to_improve.map((s, sIdx) => (
-                              <span
-                                key={`is-${idx}-${sIdx}`}
-                                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                          </div>
+                      <div>
+                        <h4 className="mb-2 text-xs font-bold text-rose-700 dark:text-rose-300">
+                          Missing Skills
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {rec.missing_skills.map((s, sIdx) => (
+                            <span
+                              key={`ms-${idx}-${sIdx}`}
+                              className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300"
+                            >
+                              {s}
+                            </span>
+                          ))}
                         </div>
                       </div>
 
-                      {rec.suggested_portfolio_projects?.length > 0 && (
-                        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                          <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
-                            <FolderGit2 className="h-3.5 w-3.5" />
-                            Suggested Portfolio Projects
-                          </h4>
-                          <ul className="space-y-1 text-xs text-slate-300">
-                            {rec.suggested_portfolio_projects.map((p, pIdx) => (
-                              <li key={`p-${idx}-${pIdx}`}>• {p}</li>
-                            ))}
-                          </ul>
+                      <div>
+                        <h4 className="mb-2 text-xs font-bold text-amber-700 dark:text-amber-300">
+                          Skills to Improve
+                        </h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {rec.skills_to_improve.map((s, sIdx) => (
+                            <span
+                              key={`is-${idx}-${sIdx}`}
+                              className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                            >
+                              {s}
+                            </span>
+                          ))}
                         </div>
-                      )}
-                    </section>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+                      </div>
+                    </div>
+
+                    {rec.suggested_portfolio_projects?.length > 0 && (
+                      <div className="cp-card-subtle mt-4 p-4">
+                        <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--accent-text)]">
+                          <FolderGit2 className="h-3.5 w-3.5" />
+                          Suggested Portfolio Projects
+                        </h4>
+                        <ul className="space-y-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {rec.suggested_portfolio_projects.map((p, pIdx) => (
+                            <li key={`p-${idx}-${pIdx}`}>• {p}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </Card>
+                )
+              })}
+            </div>
+          )}
         </div>
-      </main>
-    </div>
+      </div>
+    </WorkspaceShell>
   )
 }

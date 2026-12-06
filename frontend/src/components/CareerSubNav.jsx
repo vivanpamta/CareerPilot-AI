@@ -20,7 +20,7 @@ export function CareerSubNav() {
   const location = useLocation()
 
   return (
-    <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-800 pb-4">
+    <div className="mb-6 flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-4">
       {CAREER_TABS.map((tab) => {
         const Icon = tab.icon
         const isActive = location.pathname === tab.to
@@ -28,10 +28,10 @@ export function CareerSubNav() {
           <Link
             key={tab.to}
             to={tab.to}
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
               isActive
-                ? 'border-indigo-500 bg-indigo-600 text-white'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700 hover:text-white'
+                ? 'border-indigo-500 bg-indigo-600 text-white shadow-xs'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
