@@ -35,7 +35,8 @@ class Settings(BaseModel):
     """Centralized configuration settings for the CareerPilot AI backend."""
 
     app_name: str = os.getenv("APP_NAME", "CareerPilot AI")
-    app_version: str = "0.6.0"
+    app_version: str = "1.0.0"
+    app_env: str = os.getenv("APP_ENV", "development").strip().lower() or "development"
     database_url: str = os.getenv(
         "DATABASE_URL", f"sqlite:///{(BASE_DIR / 'careerpilot.db').as_posix()}"
     )
@@ -64,5 +65,15 @@ class Settings(BaseModel):
     )
     max_resume_file_size_bytes: int = 5 * 1024 * 1024  # 5 MB
 
+    @property
+    def is_production(self) -> bool:
+        """Return True when running in production mode."""
+        return self.app_env == "production"
+
 
 settings = Settings()
+
+if settings.is_production and len(settings.jwt_secret_key) < 32:
+    raise RuntimeError(
+        "JWT_SECRET_KEY must be at least 32 characters long in production mode."
+    )

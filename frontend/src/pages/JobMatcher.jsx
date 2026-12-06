@@ -22,6 +22,7 @@ import {
   matchJob,
 } from '../api/client'
 import { AppHeader } from '../components/AppHeader'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const RUBRIC_CRITERIA = [
   { key: 'technical_skills_match', label: 'Technical Skills Match', weight: 40 },
@@ -130,6 +131,7 @@ export function JobMatcher() {
   const [isLoadingInit, setIsLoadingInit] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [loadingMatchId, setLoadingMatchId] = useState(null)
+  const [pendingDeleteMatch, setPendingDeleteMatch] = useState(null)
   const [deletingMatchId, setDeletingMatchId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -226,8 +228,14 @@ export function JobMatcher() {
     }
   }
 
-  const handleDeleteHistory = async (event, matchId) => {
+  const requestDeleteHistory = (event, item) => {
     event.stopPropagation()
+    setPendingDeleteMatch(item)
+  }
+
+  const confirmDeleteHistory = async () => {
+    if (!pendingDeleteMatch) return
+    const matchId = pendingDeleteMatch.id
     setErrorMessage('')
     setSuccessMessage('')
     setDeletingMatchId(matchId)
@@ -238,6 +246,7 @@ export function JobMatcher() {
         setActiveMatch(null)
       }
       setSuccessMessage('Job match deleted from history.')
+      setPendingDeleteMatch(null)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Failed to delete job match record.')
@@ -465,7 +474,7 @@ export function JobMatcher() {
                                 type="button"
                                 aria-label={`Delete match ${item.job_title}`}
                                 disabled={deletingMatchId === item.id}
-                                onClick={(e) => handleDeleteHistory(e, item.id)}
+                                onClick={(e) => requestDeleteHistory(e, item)}
                                 className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -690,6 +699,16 @@ export function JobMatcher() {
           </div>
         </div>
       </main>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteMatch)}
+        title="Delete Job Match?"
+        message={`Are you sure you want to delete the match record for "${pendingDeleteMatch?.job_title || ''}"?`}
+        confirmLabel="Delete Match"
+        isProcessing={Boolean(deletingMatchId)}
+        onConfirm={confirmDeleteHistory}
+        onCancel={() => setPendingDeleteMatch(null)}
+      />
     </div>
   )
 }

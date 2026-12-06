@@ -17,6 +17,19 @@ export function AuthProvider({ children }) {
   )
 
   useEffect(() => {
+    const handleUnauthorized = () => {
+      localStorage.removeItem(TOKEN_STORAGE_KEY)
+      setToken('')
+      setUser(null)
+      setIsLoading(false)
+    }
+    window.addEventListener('careerpilot:unauthorized', handleUnauthorized)
+    return () => {
+      window.removeEventListener('careerpilot:unauthorized', handleUnauthorized)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!token) return
     let active = true
 

@@ -21,6 +21,7 @@ import {
   getApiErrorMessage,
 } from '../api/client'
 import { AppHeader } from '../components/AppHeader'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx']
@@ -125,6 +126,7 @@ export function ResumeAnalyzer() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [isLoadingHistory, setIsLoadingHistory] = useState(true)
   const [loadingDetailId, setLoadingDetailId] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
   const [errorMessage, setErrorMessage] = useState('')
@@ -258,8 +260,14 @@ export function ResumeAnalyzer() {
     }
   }
 
-  const handleDeleteHistory = async (event, analysisId) => {
+  const requestDeleteHistory = (event, item) => {
     event.stopPropagation()
+    setPendingDelete(item)
+  }
+
+  const confirmDeleteHistory = async () => {
+    if (!pendingDelete) return
+    const analysisId = pendingDelete.id
     setErrorMessage('')
     setSuccessMessage('')
     setDeletingId(analysisId)
@@ -270,6 +278,7 @@ export function ResumeAnalyzer() {
         setActiveAnalysis(null)
       }
       setSuccessMessage('Analysis deleted from your history.')
+      setPendingDelete(null)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Failed to delete the selected analysis.')
@@ -470,7 +479,7 @@ export function ResumeAnalyzer() {
                                 type="button"
                                 aria-label={`Delete ${item.original_filename}`}
                                 disabled={deletingId === item.id}
-                                onClick={(e) => handleDeleteHistory(e, item.id)}
+                                onClick={(e) => requestDeleteHistory(e, item)}
                                 className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
                               >
                                 {deletingId === item.id ? (
@@ -703,6 +712,16 @@ export function ResumeAnalyzer() {
           </div>
         </div>
       </main>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        title="Delete Resume Analysis?"
+        message={`Are you sure you want to delete the analysis for "${pendingDelete?.original_filename || ''}"? This action cannot be undone.`}
+        confirmLabel="Delete Analysis"
+        isProcessing={Boolean(deletingId)}
+        onConfirm={confirmDeleteHistory}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

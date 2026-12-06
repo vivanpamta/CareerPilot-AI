@@ -21,6 +21,7 @@ import {
   startMockInterview,
 } from '../api/client'
 import { AppHeader } from '../components/AppHeader'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const FALLBACK_ROLES = [
   'Python Developer',
@@ -78,6 +79,7 @@ export function MockInterviewSetup() {
 
   const [isLoadingInit, setIsLoadingInit] = useState(true)
   const [isStarting, setIsStarting] = useState(false)
+  const [pendingDeleteInterview, setPendingDeleteInterview] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -149,12 +151,15 @@ export function MockInterviewSetup() {
     }
   }
 
-  const handleDelete = async (interviewId) => {
+  const confirmDeleteInterview = async () => {
+    if (!pendingDeleteInterview) return
+    const interviewId = pendingDeleteInterview.id
     setErrorMessage('')
     setDeletingId(interviewId)
     try {
       await deleteMockInterview(interviewId)
       setHistory((prev) => prev.filter((item) => item.id !== interviewId))
+      setPendingDeleteInterview(null)
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Failed to delete interview session.')
@@ -518,7 +523,7 @@ export function MockInterviewSetup() {
                           type="button"
                           aria-label={`Delete interview ${item.role}`}
                           disabled={deletingId === item.id}
-                          onClick={() => handleDelete(item.id)}
+                          onClick={() => setPendingDeleteInterview(item)}
                           className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-400 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
                         >
                           {deletingId === item.id ? (
@@ -536,6 +541,16 @@ export function MockInterviewSetup() {
           </section>
         )}
       </main>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteInterview)}
+        title="Delete Mock Interview?"
+        message={`Are you sure you want to delete the "${pendingDeleteInterview?.role || ''}" interview session and its report?`}
+        confirmLabel="Delete Interview"
+        isProcessing={Boolean(deletingId)}
+        onConfirm={confirmDeleteInterview}
+        onCancel={() => setPendingDeleteInterview(null)}
+      />
     </div>
   )
 }

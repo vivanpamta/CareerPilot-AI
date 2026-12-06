@@ -21,6 +21,24 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = error?.config?.url || ''
+    const isAuthAttempt =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register')
+    if (
+      error?.response?.status === 401 &&
+      !isAuthAttempt &&
+      localStorage.getItem(TOKEN_STORAGE_KEY)
+    ) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY)
+      window.dispatchEvent(new Event('careerpilot:unauthorized'))
+    }
+    return Promise.reject(error)
+  }
+)
+
 export function getApiErrorMessage(error, fallback = 'Something went wrong.') {
   const detail = error?.response?.data?.detail
   if (typeof detail === 'string' && detail.trim()) {

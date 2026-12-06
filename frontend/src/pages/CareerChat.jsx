@@ -19,6 +19,7 @@ import {
 } from '../api/client'
 import { AppHeader } from '../components/AppHeader'
 import { CareerSubNav } from '../components/CareerSubNav'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 
 const STARTER_PROMPTS = [
   'Which job role is most suitable for me?',
@@ -40,6 +41,7 @@ export function CareerChat() {
   const [isLoadingInit, setIsLoadingInit] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   const [isSending, setIsSending] = useState(false)
+  const [pendingDeleteConv, setPendingDeleteConv] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -110,8 +112,14 @@ export function CareerChat() {
     }
   }
 
-  const handleDeleteConversation = async (event, convId) => {
+  const requestDeleteConversation = (event, conv) => {
     event.stopPropagation()
+    setPendingDeleteConv(conv)
+  }
+
+  const confirmDeleteConversation = async () => {
+    if (!pendingDeleteConv) return
+    const convId = pendingDeleteConv.id
     setErrorMessage('')
     setDeletingId(convId)
     try {
@@ -126,6 +134,7 @@ export function CareerChat() {
           setActiveConv(null)
         }
       }
+      setPendingDeleteConv(null)
     } catch (err) {
       setErrorMessage(
         getApiErrorMessage(err, 'Failed to delete conversation.')
@@ -264,7 +273,7 @@ export function CareerChat() {
                           type="button"
                           aria-label={`Delete conversation ${conv.title}`}
                           disabled={deletingId === conv.id}
-                          onClick={(e) => handleDeleteConversation(e, conv.id)}
+                          onClick={(e) => requestDeleteConversation(e, conv)}
                           className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-400 disabled:opacity-50"
                         >
                           {deletingId === conv.id ? (
@@ -406,7 +415,7 @@ export function CareerChat() {
               onSubmit={handleSubmit}
               className="border-t border-slate-800 p-4"
             >
-              <div className="flex gap-2.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:gap-2.5">
                 <input
                   id="career-chat-input"
                   type="text"
@@ -415,12 +424,12 @@ export function CareerChat() {
                   onChange={(e) => setMessageInput(e.target.value)}
                   disabled={isSending}
                   placeholder="Ask about your career path, resume, skill gaps, or interview readiness..."
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={isSending || !messageInput.trim()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
                 >
                   {isSending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -437,6 +446,16 @@ export function CareerChat() {
           </section>
         </div>
       </main>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteConv)}
+        title="Delete Conversation?"
+        message={`Are you sure you want to delete "${pendingDeleteConv?.title || ''}" and all its messages?`}
+        confirmLabel="Delete Conversation"
+        isProcessing={Boolean(deletingId)}
+        onConfirm={confirmDeleteConversation}
+        onCancel={() => setPendingDeleteConv(null)}
+      />
     </div>
   )
 }
