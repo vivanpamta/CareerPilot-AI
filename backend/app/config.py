@@ -35,7 +35,7 @@ class Settings(BaseModel):
     """Centralized configuration settings for the CareerPilot AI backend."""
 
     app_name: str = os.getenv("APP_NAME", "CareerPilot AI")
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     database_url: str = os.getenv(
         "DATABASE_URL", f"sqlite:///{(BASE_DIR / 'careerpilot.db').as_posix()}"
     )
@@ -54,6 +54,15 @@ class Settings(BaseModel):
     access_token_expire_minutes: int = _load_positive_int(
         "ACCESS_TOKEN_EXPIRE_MINUTES", 60
     )
+    gemini_api_key: str = Field(
+        default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip(),
+        repr=False,
+    )
+    gemini_model: str = (
+        os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
+        or "gemini-3.1-flash-lite"
+    )
+    max_resume_file_size_bytes: int = 5 * 1024 * 1024  # 5 MB
 
 
 settings = Settings()

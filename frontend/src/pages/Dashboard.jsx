@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArrowRight,
   Briefcase,
   Compass,
   FileText,
@@ -15,25 +16,34 @@ import { useAuth } from '../context/useAuth'
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'resume', label: 'Resume Analysis', icon: FileText },
+  {
+    id: 'resume',
+    label: 'Resume Analysis',
+    icon: FileText,
+    to: '/resume-analysis',
+  },
   { id: 'jobs', label: 'Job Matching', icon: Briefcase },
   { id: 'skills', label: 'Skill Gap Analysis', icon: Compass },
   { id: 'interview', label: 'Mock Interviews', icon: MessageSquare },
 ]
 
-const PLACEHOLDER_MODULES = [
+const MODULES = [
   {
     id: 'resume',
     title: 'Resume Analysis',
-    phase: 'Planned for Phase 3',
+    badge: 'Available Now',
+    active: true,
+    to: '/resume-analysis',
+    cta: 'Open Resume Analyzer',
     description:
-      'Upload your PDF or DOCX resume to receive an ATS readiness score, extracted skills, and actionable AI improvement tips.',
+      'Upload your PDF or DOCX resume to receive an overall score, section breakdown, strengths, weaknesses, and AI improvement tips.',
     icon: FileText,
   },
   {
     id: 'jobs',
     title: 'Job Matching',
-    phase: 'Planned for Phase 4',
+    badge: 'Planned for Phase 4',
+    active: false,
     description:
       'Compare your profile against target tech roles and view compatibility percentages based on your skills.',
     icon: Briefcase,
@@ -41,7 +51,8 @@ const PLACEHOLDER_MODULES = [
   {
     id: 'skills',
     title: 'Skill Gap Analysis',
-    phase: 'Planned for Phase 4',
+    badge: 'Planned for Phase 4',
+    active: false,
     description:
       'Identify missing technical competencies for your desired role with structured learning steps.',
     icon: Compass,
@@ -49,7 +60,8 @@ const PLACEHOLDER_MODULES = [
   {
     id: 'interview',
     title: 'Mock Interviews',
-    phase: 'Planned for Phase 5',
+    badge: 'Planned for Phase 5',
+    active: false,
     description:
       'Practice interactive technical and HR interview questions tailored to your target role and resume.',
     icon: MessageSquare,
@@ -113,6 +125,18 @@ export function Dashboard() {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
             const isActive = activeNav === item.id
+            if (item.to) {
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-600/20 hover:text-white"
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{item.label}</span>
+                </Link>
+              )
+            }
             return (
               <button
                 key={item.id}
@@ -144,10 +168,20 @@ export function Dashboard() {
                 Welcome, {user?.full_name}
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-slate-300">
-                Your CareerPilot AI workspace is ready. Use the sections below
-                to preview the modules that will be unlocked across upcoming
-                phases.
+                Your CareerPilot AI workspace is ready. Start by uploading your
+                resume in the AI Resume Analysis module, or preview upcoming
+                career tools below.
               </p>
+              <div className="mt-5">
+                <Link
+                  to="/resume-analysis"
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>Analyze Resume</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-3 text-xs text-slate-400">
@@ -163,7 +197,7 @@ export function Dashboard() {
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
-              Career Preparation Modules (Placeholders)
+              Career Preparation Modules
             </h2>
             {activeNav !== 'overview' && (
               <button
@@ -177,7 +211,7 @@ export function Dashboard() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
-            {PLACEHOLDER_MODULES.filter(
+            {MODULES.filter(
               (mod) => activeNav === 'overview' || mod.id === activeNav
             ).map((mod) => {
               const Icon = mod.icon
@@ -196,8 +230,14 @@ export function Dashboard() {
                           {mod.title}
                         </h3>
                       </div>
-                      <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                        {mod.phase}
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                          mod.active
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                            : 'border-slate-700 bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {mod.badge}
                       </span>
                     </div>
 
@@ -207,9 +247,19 @@ export function Dashboard() {
                   </div>
 
                   <div className="mt-5 border-t border-slate-800/80 pt-4">
-                    <span className="text-xs font-medium text-slate-500">
-                      Module placeholder — implementation starts in later phases
-                    </span>
+                    {mod.active ? (
+                      <Link
+                        to={mod.to}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
+                      >
+                        <span>{mod.cta}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    ) : (
+                      <span className="text-xs font-medium text-slate-500">
+                        Module placeholder — implementation starts in later phases
+                      </span>
+                    )}
                   </div>
                 </div>
               )

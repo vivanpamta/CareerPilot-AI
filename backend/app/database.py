@@ -1,7 +1,7 @@
 """Database engine, session, and initialization helpers."""
 
 from collections.abc import Generator
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.config import settings
@@ -11,6 +11,14 @@ connect_args = (
 )
 
 engine = create_engine(settings.database_url, connect_args=connect_args)
+
+if settings.database_url.startswith("sqlite"):
+
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -26,7 +34,7 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_db() -> None:
     """Import ORM models and create any missing database tables."""
-    from app.models import user  # noqa: F401
+    from app.models import resume_analysis, user  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 

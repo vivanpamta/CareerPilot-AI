@@ -1,0 +1,126 @@
+"""Google Gemini AI integration for structured resume analysis."""
+
+import json
+from fastapi import HTTPException, status
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types
+from pydantic import ValidationError
+
+from app.config import settings
+from app.schemas.resume import ResumeAnalysisData
+
+FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash")
+
+SYSTEM_PROMPT = """You are an objective, constructive career coach and ATS resume reviewer for B.Tech / early-career and experienced candidates.
+Analyze ONLY the resume text provided by the user and return structured JSON matching the requested schema.
+
+Strict rules:
+1. Never invent, assume, or fabricate qualifications, companies, job titles, dates, projects, certifications, or achievements that do not appear in the resume text.
+2. Distinguish clearly between:
+   - missing_information: standard resume details or quality elements that appear missing or incomplete (e.g., missing portfolio/GitHub link, missing measurable impact metrics, missing professional summary).
+   - genuinely absent sections: if the candidate does not have work experience, certifications, or achievements listed, return an empty list [] for that field and reflect that fairly without fabricating entries.
+3. Score overall_score and every field in section_scores as integers from 0 to 100 based strictly on the resume text.
+4. Provide specific, actionable improvement_suggestions and actionable_recommendations grounded in the actual resume content.
+5. In the disclaimer field, explicitly state that this score evaluates resume presentation and content quality only and does not guarantee interviews or job selection."""
+
+
+def _candidate_models() -> list[str]:
+    """Build an ordered list of unique Gemini models to try."""
+    models = [settings.gemini_model]
+    for fallback in FALLBACK_MODELS:
+        if fallback not in models:
+            models.append(fallback)
+    return models
+
+
+def analyze_resume_with_gemini(resume_text: str) -> tuple[ResumeAnalysisData, str]:
+    """Send extracted resume text to Gemini and validate the structured JSON output."""
+    if not settings.gemini_api_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI resume analysis service is not configured on the server.",
+        )
+
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=35000),
+    )
+
+    user_prompt = (
+        "Evaluate the following extracted resume text and produce a complete, "
+        "accurate, structured analysis.\n\n"
+        "--- RESUME TEXT START ---\n"
+        f"{resume_text}\n"
+        "--- RESUME TEXT END ---"
+    )
+
+    response = None
+    used_model = settings.gemini_model
+    candidates = _candidate_models()
+
+    for idx, model_name in enumerate(candidates):
+        has_fallback = idx < len(candidates) - 1
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    response_mime_type="application/json",
+                    response_schema=ResumeAnalysisData,
+                    temperature=0.2,
+                ),
+            )
+            used_model = model_name
+            break
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            if code in (404, 503, 504) and has_fallback:
+                continue
+            if code == 429:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="AI analysis rate limit or quota was reached. Please wait a moment and try again.",
+                ) from exc
+            if code in (401, 403):
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="AI analysis service credentials could not be verified.",
+                ) from exc
+            if code == 404:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="The configured AI model is currently unavailable.",
+                ) from exc
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="AI analysis service is temporarily unavailable. Please try again.",
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to reach the AI analysis service right now. Please try again.",
+            ) from exc
+
+    if response is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI analysis service is temporarily unavailable. Please try again.",
+        )
+
+    try:
+        if getattr(response, "parsed", None) is not None:
+            validated = ResumeAnalysisData.model_validate(response.parsed)
+        elif getattr(response, "text", None):
+            raw_json = json.loads(response.text)
+            validated = ResumeAnalysisData.model_validate(raw_json)
+        else:
+            raise ValueError("Empty response from AI model.")
+    except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service returned an unexpected format. Please try analyzing again.",
+        ) from exc
+
+    return validated, used_model

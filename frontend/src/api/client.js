@@ -7,7 +7,7 @@ export const TOKEN_STORAGE_KEY = 'careerpilot_access_token'
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -61,5 +61,33 @@ export async function loginUser({ email, password }) {
 
 export async function fetchCurrentUser() {
   const response = await apiClient.get('/auth/me')
+  return response.data
+}
+
+export async function analyzeResume(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await apiClient.post('/resume/analyze', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+    timeout: 60000,
+  })
+  return response.data
+}
+
+export async function fetchResumeHistory() {
+  const response = await apiClient.get('/resume/history')
+  return response.data
+}
+
+export async function fetchResumeAnalysis(analysisId) {
+  const response = await apiClient.get(`/resume/${analysisId}`)
+  return response.data
+}
+
+export async function deleteResumeAnalysis(analysisId) {
+  const response = await apiClient.delete(`/resume/${analysisId}`)
   return response.data
 }

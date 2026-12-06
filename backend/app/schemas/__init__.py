@@ -7,9 +7,21 @@ from app.schemas.auth import (
     UserRegisterRequest,
     UserResponse,
 )
+from app.schemas.resume import (
+    DeleteResumeAnalysisResponse,
+    ResumeAnalysisData,
+    ResumeAnalysisDetailResponse,
+    ResumeAnalysisSummaryResponse,
+    SectionScores,
+)
 
 __all__ = [
+    "DeleteResumeAnalysisResponse",
     "RegisterResponse",
+    "ResumeAnalysisData",
+    "ResumeAnalysisDetailResponse",
+    "ResumeAnalysisSummaryResponse",
+    "SectionScores",
     "TokenResponse",
     "UserLoginRequest",
     "UserRegisterRequest",
