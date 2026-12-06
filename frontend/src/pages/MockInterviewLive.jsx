@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
+  AlertCircle,
   ArrowRight,
   CheckCircle2,
   Flag,
   HelpCircle,
   Info,
+  Keyboard,
   Lightbulb,
   Loader2,
+  Mic,
+  MicOff,
   Send,
   Sparkles,
+  Square,
   XCircle,
 } from 'lucide-react'
 import {
@@ -19,12 +24,15 @@ import {
   submitInterviewAnswer,
 } from '../api/client'
 import { WorkspaceShell } from '../components/WorkspaceShell'
+import { VoiceInterviewerPanel } from '../components/interview/VoiceInterviewerPanel'
 import {
   AlertBanner,
   Card,
   LoadingState,
 } from '../components/ui/PagePrimitives'
 import { getScoreTone } from '../components/ui/themeTones'
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition'
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis'
 
 const RUBRIC_LABELS = [
   { key: 'technical_correctness', label: 'Technical Correctness', weight: 35 },
@@ -42,9 +50,17 @@ const RUBRIC_LABELS = [
   { key: 'completeness', label: 'Completeness', weight: 10 },
 ]
 
+function formatDuration(seconds) {
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
+
 export function MockInterviewLive() {
   const { interviewId } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const isVoiceMode = searchParams.get('mode') === 'voice'
 
   const [session, setSession] = useState(null)
   const [currentQuestion, setCurrentQuestion] = useState(null)
@@ -60,6 +76,19 @@ export function MockInterviewLive() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const submitLockRef = useRef(false)
+  const lastAutoSpokenQuestionIdRef = useRef(null)
+
+  const speech = useSpeechSynthesis()
+  const mic = useSpeechRecognition()
+  const { speak: speakQuestion, stop: stopSpeech, clearSpeechNotice } = speech
+  const {
+    abortListening,
+    stopListening,
+    startListening,
+    clearError: clearMicError,
+  } = mic
 
   useEffect(() => {
     let active = true
@@ -88,17 +117,84 @@ export function MockInterviewLive() {
     }
   }, [interviewId, navigate])
 
+  // Auto-read each active question once in Voice Mode
+  useEffect(() => {
+    if (!isVoiceMode || submittedEval || !currentQuestion?.id) return
+    const qId = currentQuestion.id
+    if (lastAutoSpokenQuestionIdRef.current === qId) return
+    lastAutoSpokenQuestionIdRef.current = qId
+    speakQuestion(currentQuestion.question_text)
+
+    return () => {
+      // Allow StrictMode re-invocation on mount to speak after fake unmount
+      if (lastAutoSpokenQuestionIdRef.current === qId) {
+        lastAutoSpokenQuestionIdRef.current = null
+      }
+    }
+  }, [
+    isVoiceMode,
+    currentQuestion?.id,
+    currentQuestion?.question_text,
+    submittedEval,
+    speakQuestion,
+  ])
+
+  // Stop speech & mic cleanly if browser tab unloads or component unmounts
+  useEffect(() => {
+    const handleUnload = () => {
+      stopSpeech()
+      abortListening()
+    }
+    window.addEventListener('beforeunload', handleUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload)
+      stopSpeech()
+      abortListening()
+    }
+  }, [stopSpeech, abortListening])
+
+  const handleToggleMicrophone = () => {
+    if (isSubmitting || isFinishing) return
+    setErrorMessage('')
+    clearMicError()
+
+    if (mic.isListening) {
+      stopListening()
+      return
+    }
+
+    stopSpeech()
+    startListening(answerText, (updatedTranscript) => {
+      setAnswerText(updatedTranscript)
+    })
+  }
+
+  const handleReplayQuestion = () => {
+    if (!currentQuestion?.question_text || isSubmitting) return
+    abortListening()
+    speakQuestion(currentQuestion.question_text)
+  }
+
   const handleSubmitAnswer = async (event) => {
     event.preventDefault()
+    if (submitLockRef.current || isSubmitting || isFinishing) return
     setErrorMessage('')
+
+    abortListening()
+    stopSpeech()
 
     const cleaned = answerText.trim()
     if (!cleaned) {
-      setErrorMessage('Please enter your answer before submitting.')
+      setErrorMessage(
+        isVoiceMode
+          ? 'Please record or type your answer before submitting.'
+          : 'Please enter your answer before submitting.'
+      )
       return
     }
     if (!currentQuestion) return
 
+    submitLockRef.current = true
     setIsSubmitting(true)
     try {
       const res = await submitInterviewAnswer(interviewId, {
@@ -123,11 +219,17 @@ export function MockInterviewLive() {
         getApiErrorMessage(error, 'Failed to evaluate your answer.')
       )
     } finally {
+      submitLockRef.current = false
       setIsSubmitting(false)
     }
   }
 
   const handleProceed = () => {
+    abortListening()
+    clearMicError()
+    stopSpeech()
+    clearSpeechNotice()
+
     if (isSessionComplete) {
       navigate(`/mock-interviews/${interviewId}/report`, { replace: true })
       return
@@ -141,7 +243,10 @@ export function MockInterviewLive() {
   }
 
   const handleFinishEarly = async () => {
+    if (isFinishing) return
     setErrorMessage('')
+    abortListening()
+    stopSpeech()
     setIsFinishing(true)
     try {
       await finishMockInterview(interviewId)
@@ -154,17 +259,22 @@ export function MockInterviewLive() {
     }
   }
 
+  const subtitle = isVoiceMode ? 'Live Voice Mock Interview' : 'Live Mock Interview'
+
   if (isLoading) {
     return (
-      <WorkspaceShell subtitle="Live Mock Interview" maxWidthClass="max-w-4xl">
-        <LoadingState message="Loading interview session..." minHeight="min-h-[60vh]" />
+      <WorkspaceShell subtitle={subtitle} maxWidthClass="max-w-4xl">
+        <LoadingState
+          message="Loading interview session..."
+          minHeight="min-h-[60vh]"
+        />
       </WorkspaceShell>
     )
   }
 
   if (!session || !currentQuestion) {
     return (
-      <WorkspaceShell subtitle="Live Mock Interview" maxWidthClass="max-w-4xl">
+      <WorkspaceShell subtitle={subtitle} maxWidthClass="max-w-4xl">
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-700 dark:text-rose-200">
           <p>{errorMessage || 'Interview session could not be loaded.'}</p>
           <Link
@@ -186,12 +296,25 @@ export function MockInterviewLive() {
     : null
 
   return (
-    <WorkspaceShell subtitle="Live Mock Interview" maxWidthClass="max-w-4xl">
+    <WorkspaceShell subtitle={subtitle} maxWidthClass="max-w-4xl">
       <Card className="mb-6" padding="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-text)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/25 bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-text)]">
+                {isVoiceMode ? (
+                  <>
+                    <Mic className="h-3 w-3" />
+                    <span>Voice Interview</span>
+                  </>
+                ) : (
+                  <>
+                    <Keyboard className="h-3 w-3" />
+                    <span>Text Interview</span>
+                  </>
+                )}
+              </span>
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
                 {session.interview_type}
               </span>
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
@@ -272,52 +395,179 @@ export function MockInterviewLive() {
 
       <AlertBanner type="error" message={errorMessage} />
 
-      <Card className="mb-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-            Category: {currentQuestion.category}
-          </span>
+      {isVoiceMode ? (
+        <VoiceInterviewerPanel
+          question={currentQuestion}
+          isSpeaking={speech.isSpeaking}
+          isListening={mic.isListening}
+          isSubmitting={isSubmitting}
+          ttsSupported={speech.isSupported}
+          selectedVoiceName={speech.selectedVoiceName}
+          speechNotice={speech.speechNotice}
+          showHint={showHint}
+          onToggleHint={() => setShowHint((prev) => !prev)}
+          onReplayQuestion={handleReplayQuestion}
+          onStopSpeaking={() => speech.stop()}
+        />
+      ) : (
+        <Card className="mb-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+              Category: {currentQuestion.category}
+            </span>
 
-          {currentQuestion.optional_hint && !submittedEval && (
-            <button
-              type="button"
-              onClick={() => setShowHint((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span>{showHint ? 'Hide Hint' : 'Need a Hint?'}</span>
-            </button>
-          )}
-        </div>
-
-        <h2 className="text-lg font-semibold leading-relaxed text-[var(--text-primary)] sm:text-xl">
-          {currentQuestion.question_text}
-        </h2>
-
-        {showHint && currentQuestion.optional_hint && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-indigo-500/25 bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--text-secondary)]">
-            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
-            <span>{currentQuestion.optional_hint}</span>
+            {currentQuestion.optional_hint && !submittedEval && (
+              <button
+                type="button"
+                onClick={() => setShowHint((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>{showHint ? 'Hide Hint' : 'Need a Hint?'}</span>
+              </button>
+            )}
           </div>
-        )}
-      </Card>
+
+          <h2 className="text-lg font-semibold leading-relaxed text-[var(--text-primary)] sm:text-xl">
+            {currentQuestion.question_text}
+          </h2>
+
+          {showHint && currentQuestion.optional_hint && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-indigo-500/25 bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--text-secondary)]">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+              <span>{currentQuestion.optional_hint}</span>
+            </div>
+          )}
+        </Card>
+      )}
 
       {!submittedEval ? (
         <Card>
           <form onSubmit={handleSubmitAnswer} noValidate>
-            <label
-              htmlFor="candidate-answer-input"
-              className="mb-2 block text-sm font-semibold text-[var(--text-secondary)]"
-            >
-              Your Answer
-            </label>
+            {isVoiceMode && (
+              <div className="mb-5">
+                {mic.isSupported ? (
+                  <div className="cp-card-subtle flex flex-col items-center justify-between gap-4 p-5 sm:flex-row">
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        data-testid="voice-mic-button"
+                        onClick={handleToggleMicrophone}
+                        disabled={isSubmitting || isFinishing}
+                        aria-label={
+                          mic.isListening ? 'Stop recording' : 'Start speaking'
+                        }
+                        className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg transition disabled:opacity-50 ${
+                          mic.isListening
+                            ? 'bg-rose-600 ring-4 ring-rose-500/30 hover:bg-rose-500'
+                            : 'bg-gradient-to-br from-indigo-600 to-violet-600 hover:brightness-110'
+                        }`}
+                      >
+                        {mic.isListening ? (
+                          <Square className="h-6 w-6 fill-current" />
+                        ) : (
+                          <Mic className="h-7 w-7" />
+                        )}
+                      </button>
+
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[var(--text-primary)]">
+                            {mic.isListening
+                              ? 'Listening to your response...'
+                              : 'Click the microphone to speak'}
+                          </span>
+                          {mic.isListening && (
+                            <span
+                              data-testid="voice-listening-timer"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300"
+                            >
+                              <span className="h-2 w-2 animate-ping rounded-full bg-emerald-500" />
+                              REC {formatDuration(mic.elapsedSeconds)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[var(--text-muted)]">
+                          {mic.isListening
+                            ? 'Speak clearly at a steady pace. Click stop when finished, then review or edit below.'
+                            : 'Uses your browser Web Speech API (browser- and network-dependent). Audio stays in your browser; only your submitted text is saved.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    data-testid="voice-unsupported-notice"
+                    className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200"
+                  >
+                    <MicOff className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">
+                        Speech recognition is not supported in this browser
+                      </p>
+                      <p className="mt-0.5">
+                        Type your answer directly below. You can still replay
+                        the question audio above if text-to-speech is enabled.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {mic.error && (
+                  <div
+                    role="alert"
+                    data-testid="voice-mic-error"
+                    className="mt-3 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{mic.error}</span>
+                  </div>
+                )}
+
+                {mic.interimTranscript && (
+                  <div
+                    data-testid="voice-interim-preview"
+                    className="mt-3 rounded-xl border border-indigo-500/25 bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-text)]"
+                  >
+                    <span className="font-semibold">Live hearing: </span>
+                    <span className="italic">{mic.interimTranscript}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="candidate-answer-input"
+                className="text-sm font-semibold text-[var(--text-secondary)]"
+              >
+                {isVoiceMode
+                  ? 'Your Transcribed Answer (Editable Before Submission)'
+                  : 'Your Answer'}
+              </label>
+              {isVoiceMode && answerText.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAnswerText('')}
+                  disabled={isSubmitting || mic.isListening}
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-300 disabled:opacity-40"
+                >
+                  Clear Transcript
+                </button>
+              )}
+            </div>
+
             <textarea
               id="candidate-answer-input"
-              rows={7}
+              rows={isVoiceMode ? 6 : 7}
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
               disabled={isSubmitting}
-              placeholder="Explain your thought process clearly with real technical details and examples..."
+              placeholder={
+                isVoiceMode
+                  ? 'Your spoken transcription will appear here, or you can type/edit your answer directly...'
+                  : 'Explain your thought process clearly with real technical details and examples...'
+              }
               className="cp-input p-4 leading-relaxed disabled:opacity-60"
             />
 
@@ -328,7 +578,7 @@ export function MockInterviewLive() {
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isFinishing}
                 className="cp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
               >
                 {isSubmitting ? (

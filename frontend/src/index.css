@@ -158,3 +158,18 @@ html.light {
     color: var(--text-primary);
   }
 }
+
+@keyframes cp-wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.cp-wave-bar {
+  transform-origin: center;
+  animation: cp-wave-bar 0.9s ease-in-out infinite;
+}

@@ -5,8 +5,10 @@ import {
   Clock,
   FileText,
   History,
+  Keyboard,
   Loader2,
   MessageSquare,
+  Mic,
   Play,
   Sparkles,
   Trash2,
@@ -79,11 +81,16 @@ export function MockInterviewSetup() {
   const [selectedRole, setSelectedRole] = useState(FALLBACK_ROLES[0])
   const [useCustomRole, setUseCustomRole] = useState(false)
   const [customRoleInput, setCustomRoleInput] = useState('')
+  const [interviewMode, setInterviewMode] = useState('text')
   const [interviewType, setInterviewType] = useState('Technical')
   const [difficulty, setDifficulty] = useState('Intermediate')
   const [totalQuestions, setTotalQuestions] = useState(5)
   const [selectedResumeId, setSelectedResumeId] = useState('')
   const [jobDescription, setJobDescription] = useState('')
+
+  const speechRecognitionAvailable =
+    typeof window !== 'undefined' &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 
   const [isLoadingInit, setIsLoadingInit] = useState(true)
   const [isStarting, setIsStarting] = useState(false)
@@ -149,7 +156,11 @@ export function MockInterviewSetup() {
         resumeAnalysisId: selectedResumeId ? Number(selectedResumeId) : null,
         jobDescription: jobDescription.trim() || null,
       })
-      navigate(`/mock-interviews/${created.id}/live`)
+      navigate(
+        interviewMode === 'voice'
+          ? `/mock-interviews/${created.id}/live?mode=voice`
+          : `/mock-interviews/${created.id}/live`
+      )
     } catch (error) {
       setErrorMessage(
         getApiErrorMessage(error, 'Could not start the mock interview.')
@@ -239,6 +250,88 @@ export function MockInterviewSetup() {
             </div>
           ) : (
             <form onSubmit={handleStart} noValidate className="space-y-6">
+              <div>
+                <span className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
+                  Interview Mode
+                </span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    data-testid="mode-select-text"
+                    onClick={() => setInterviewMode('text')}
+                    aria-pressed={interviewMode === 'text'}
+                    className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                      interviewMode === 'text'
+                        ? 'border-indigo-500 bg-[var(--accent-soft)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        interviewMode === 'text'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <Keyboard className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        Text-Based Interview
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                        Read each prompt and type written responses at your own
+                        pace with detailed rubric grading.
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="mode-select-voice"
+                    onClick={() => setInterviewMode('voice')}
+                    aria-pressed={interviewMode === 'voice'}
+                    className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                      interviewMode === 'voice'
+                        ? 'border-indigo-500 bg-[var(--accent-soft)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        interviewMode === 'voice'
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <Mic className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-[var(--text-primary)]">
+                          Voice-Based Interview
+                        </p>
+                        <span className="rounded-full border border-indigo-500/30 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                          Interactive Audio
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                        AI reads questions aloud. Speak your answer with
+                        real-time editable speech-to-text transcription.
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {interviewMode === 'voice' && !speechRecognitionAvailable && (
+                  <p className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200">
+                    Speech recognition is unavailable in this browser. Voice
+                    question playback (if supported) and full typing fallback
+                    will still work cleanly during the session.
+                  </p>
+                )}
+              </div>
+
               <div className="grid gap-5 md:grid-cols-2">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -522,6 +615,16 @@ export function MockInterviewSetup() {
                         <span>{isActive ? 'Resume' : 'View Report'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
+
+                      {isActive && (
+                        <Link
+                          to={`/mock-interviews/${item.id}/live?mode=voice`}
+                          className="cp-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+                        >
+                          <Mic className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+                          <span>Voice</span>
+                        </Link>
+                      )}
 
                       <button
                         type="button"
