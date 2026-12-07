@@ -1,6 +1,8 @@
 """Shared Google Gemini AI integration for structured JSON generation."""
 
 import json
+import logging
+import re
 import time
 from typing import TypeVar
 from fastapi import HTTPException, status
@@ -15,6 +17,16 @@ from app.schemas.resume import ResumeAnalysisData
 T = TypeVar("T", bound=BaseModel)
 
 FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
+
+logger = logging.getLogger("careerpilot.gemini")
+_REDACT_KEY_RE = re.compile(r"(AIza[0-9A-Za-z_-]{10,}|key=[^&\s]+)", re.IGNORECASE)
+
+
+def _sanitize_error_message(raw_message: object, max_len: int = 300) -> str:
+    """Collapse whitespace, redact key-like tokens, and truncate API error text."""
+    cleaned = " ".join(str(raw_message or "").split())
+    cleaned = _REDACT_KEY_RE.sub("[REDACTED]", cleaned)
+    return cleaned[:max_len]
 
 RESUME_SYSTEM_PROMPT = """You are an objective, constructive career coach and ATS resume reviewer for B.Tech / early-career and experienced candidates.
 Analyze ONLY the resume text provided by the user and return structured JSON matching the requested schema.
@@ -82,6 +94,15 @@ def generate_structured_json(
                 break
             except genai_errors.APIError as exc:
                 code = getattr(exc, "code", None)
+                err_status = getattr(exc, "status", None)
+                safe_message = _sanitize_error_message(getattr(exc, "message", None))
+                logger.warning(
+                    "Gemini APIError (model=%s, code=%s, status=%s, message=%s)",
+                    model_name,
+                    code,
+                    err_status,
+                    safe_message or "No message provided.",
+                )
                 if code in (500, 502, 503, 504):
                     if has_retry_for_model:
                         time.sleep(1.5)
@@ -90,6 +111,23 @@ def generate_structured_json(
                         break
                 if code == 404 and has_fallback_model:
                     break
+                if code == 400:
+                    upper_status = str(err_status or "").upper()
+                    lower_msg = safe_message.lower()
+                    if (
+                        upper_status == "FAILED_PRECONDITION"
+                        or "api key" in lower_msg
+                        or "api_key" in lower_msg
+                        or "location is not supported" in lower_msg
+                    ):
+                        raise HTTPException(
+                            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="AI analysis service credentials or region configuration could not be verified.",
+                        ) from exc
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail="The AI service could not process this analysis request. Please try again.",
+                    ) from exc
                 if code == 429:
                     raise HTTPException(
                         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -110,6 +148,11 @@ def generate_structured_json(
                     detail="AI analysis service is temporarily unavailable. Please try again.",
                 ) from exc
             except Exception as exc:
+                logger.warning(
+                    "Gemini transport exception (model=%s, error_type=%s)",
+                    model_name,
+                    type(exc).__name__,
+                )
                 if has_retry_for_model or has_fallback_model:
                     if has_retry_for_model:
                         time.sleep(1.0)
@@ -138,6 +181,11 @@ def generate_structured_json(
         else:
             raise ValueError("Empty response from AI model.")
     except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+        logger.warning(
+            "Gemini response validation failed (model=%s, error_type=%s)",
+            used_model,
+            type(exc).__name__,
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The AI service returned an unexpected format. Please try again.",
