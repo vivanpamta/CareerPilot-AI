@@ -59,53 +59,69 @@ def generate_structured_json(
 
     response = None
     used_model = settings.gemini_model
-    candidates = [settings.gemini_model, settings.gemini_model, *_candidate_models()]
+    models = _candidate_models()
 
-    for idx, model_name in enumerate(candidates):
-        has_fallback = idx < len(candidates) - 1
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    response_mime_type="application/json",
-                    response_schema=response_schema,
-                    temperature=temperature,
-                ),
-            )
-            used_model = model_name
+    for model_idx, model_name in enumerate(models):
+        has_fallback_model = model_idx < len(models) - 1
+        max_attempts = 2 if model_idx == 0 else 1
+
+        for attempt in range(max_attempts):
+            has_retry_for_model = attempt < max_attempts - 1
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        response_mime_type="application/json",
+                        response_schema=response_schema,
+                        temperature=temperature,
+                    ),
+                )
+                used_model = model_name
+                break
+            except genai_errors.APIError as exc:
+                code = getattr(exc, "code", None)
+                if code in (500, 502, 503, 504):
+                    if has_retry_for_model:
+                        time.sleep(1.5)
+                        continue
+                    if has_fallback_model:
+                        break
+                if code == 404 and has_fallback_model:
+                    break
+                if code == 429:
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail="AI analysis rate limit or quota was reached. Please wait a moment and try again.",
+                    ) from exc
+                if code in (401, 403):
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="AI analysis service credentials could not be verified.",
+                    ) from exc
+                if code == 404:
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="The configured AI model is currently unavailable.",
+                    ) from exc
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="AI analysis service is temporarily unavailable. Please try again.",
+                ) from exc
+            except Exception as exc:
+                if has_retry_for_model or has_fallback_model:
+                    if has_retry_for_model:
+                        time.sleep(1.0)
+                        continue
+                    break
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Unable to reach the AI analysis service right now. Please try again.",
+                ) from exc
+
+        if response is not None:
             break
-        except genai_errors.APIError as exc:
-            code = getattr(exc, "code", None)
-            if code in (404, 500, 502, 503, 504) and has_fallback:
-                if code != 404:
-                    time.sleep(1.5)
-                continue
-            if code == 429:
-                raise HTTPException(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="AI analysis rate limit or quota was reached. Please wait a moment and try again.",
-                ) from exc
-            if code in (401, 403):
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="AI analysis service credentials could not be verified.",
-                ) from exc
-            if code == 404:
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="The configured AI model is currently unavailable.",
-                ) from exc
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="AI analysis service is temporarily unavailable. Please try again.",
-            ) from exc
-        except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Unable to reach the AI analysis service right now. Please try again.",
-            ) from exc
 
     if response is None:
         raise HTTPException(

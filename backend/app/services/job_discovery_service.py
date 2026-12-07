@@ -2,8 +2,10 @@
 
 from datetime import datetime, timedelta, timezone
 import re
+import threading
 from fastapi import HTTPException, status
 from sqlalchemy import String, cast, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.job_tracker import DiscoveredJob, JobApplication
@@ -40,6 +42,9 @@ SKILL_OVERLAP_DISCLAIMER = (
 )
 
 
+_curated_seed_lock = threading.Lock()
+
+
 def _as_utc(value: datetime | None) -> datetime | None:
     if value is None:
         return None
@@ -60,13 +65,61 @@ def get_configured_providers(*, include_external: bool = True) -> list[JobFeedPr
     return providers
 
 
+def _find_existing_discovered_job(
+    db: Session,
+    item: NormalizedDiscoveredJob,
+) -> DiscoveredJob | None:
+    """Look up an existing cached listing by provider ID or title/company."""
+    if item.external_job_id is not None:
+        return (
+            db.query(DiscoveredJob)
+            .filter(
+                DiscoveredJob.external_source == item.external_source,
+                DiscoveredJob.external_job_id == item.external_job_id,
+            )
+            .first()
+        )
+    return (
+        db.query(DiscoveredJob)
+        .filter(
+            DiscoveredJob.external_source == item.external_source,
+            DiscoveredJob.title == item.title,
+            DiscoveredJob.company_name == item.company_name,
+        )
+        .first()
+    )
+
+
+def _apply_listing_updates(
+    existing: DiscoveredJob,
+    item: NormalizedDiscoveredJob,
+    now_utc: datetime,
+    active_flag: bool,
+) -> None:
+    """Apply refreshed listing attributes to an existing DiscoveredJob row."""
+    existing.title = item.title
+    existing.company_name = item.company_name
+    existing.location = item.location
+    existing.work_mode = item.work_mode
+    existing.job_type = item.job_type
+    existing.experience_level = item.experience_level
+    existing.description = strip_untrusted_html(item.description)
+    existing.apply_url = item.apply_url
+    existing.tags_json = item.tags_json
+    existing.salary_text = item.salary_text
+    existing.posted_at = item.posted_at
+    existing.expires_at = item.expires_at
+    existing.fetched_at = now_utc
+    existing.is_active = active_flag
+
+
 def _upsert_provider_listings(
     db: Session,
     provider: JobFeedProvider,
     items: list[NormalizedDiscoveredJob],
     now_utc: datetime,
 ) -> tuple[int, int]:
-    """Deduplicate and upsert normalized listings for one provider cleanly."""
+    """Deduplicate and upsert normalized listings safely across concurrent workers."""
     upserted = 0
     seen_ids: set[int] = set()
 
@@ -74,27 +127,7 @@ def _upsert_provider_listings(
         if item.apply_url and not is_valid_http_url(item.apply_url):
             continue
 
-        existing: DiscoveredJob | None = None
-        if item.external_job_id is not None:
-            existing = (
-                db.query(DiscoveredJob)
-                .filter(
-                    DiscoveredJob.external_source == item.external_source,
-                    DiscoveredJob.external_job_id == item.external_job_id,
-                )
-                .first()
-            )
-        else:
-            existing = (
-                db.query(DiscoveredJob)
-                .filter(
-                    DiscoveredJob.external_source == item.external_source,
-                    DiscoveredJob.title == item.title,
-                    DiscoveredJob.company_name == item.company_name,
-                )
-                .first()
-            )
-
+        existing = _find_existing_discovered_job(db, item)
         is_expired = item.expires_at is not None and _as_utc(item.expires_at) <= now_utc
         active_flag = bool(item.is_active and not is_expired)
 
@@ -117,24 +150,19 @@ def _upsert_provider_listings(
                 fetched_at=now_utc,
                 is_active=active_flag,
             )
-            db.add(row)
-            db.flush()
-            seen_ids.add(row.id)
+            try:
+                with db.begin_nested():
+                    db.add(row)
+                    db.flush()
+                seen_ids.add(row.id)
+            except IntegrityError:
+                existing = _find_existing_discovered_job(db, item)
+                if existing is None:
+                    raise
+                _apply_listing_updates(existing, item, now_utc, active_flag)
+                seen_ids.add(existing.id)
         else:
-            existing.title = item.title
-            existing.company_name = item.company_name
-            existing.location = item.location
-            existing.work_mode = item.work_mode
-            existing.job_type = item.job_type
-            existing.experience_level = item.experience_level
-            existing.description = strip_untrusted_html(item.description)
-            existing.apply_url = item.apply_url
-            existing.tags_json = item.tags_json
-            existing.salary_text = item.salary_text
-            existing.posted_at = item.posted_at
-            existing.expires_at = item.expires_at
-            existing.fetched_at = now_utc
-            existing.is_active = active_flag
+            _apply_listing_updates(existing, item, now_utc, active_flag)
             seen_ids.add(existing.id)
 
         upserted += 1
@@ -295,14 +323,23 @@ def sync_job_providers(
 
 
 def _ensure_curated_cache_seeded(db: Session) -> None:
-    """Lazy-seed local verified curated listings without making any external HTTP or Gemini calls."""
+    """Lazy-seed local verified curated listings safely across concurrent requests."""
     curated_count = (
         db.query(DiscoveredJob)
         .filter(DiscoveredJob.external_source == "curated")
         .count()
     )
-    if curated_count == 0:
-        sync_job_providers(db, providers=[CuratedSeedProvider()], cooldown_seconds=0)
+    if curated_count > 0:
+        return
+
+    with _curated_seed_lock:
+        curated_count = (
+            db.query(DiscoveredJob)
+            .filter(DiscoveredJob.external_source == "curated")
+            .count()
+        )
+        if curated_count == 0:
+            sync_job_providers(db, providers=[CuratedSeedProvider()], cooldown_seconds=0)
 
 
 def _get_latest_user_resume_skills(

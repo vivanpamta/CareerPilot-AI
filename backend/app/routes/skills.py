@@ -13,6 +13,7 @@ from app.schemas.skills import (
     SkillGapSummaryResponse,
 )
 from app.services.auth_service import get_current_user
+from app.services.rate_limit_service import limit_ai_requests
 from app.services.skill_gap_service import run_skill_gap_analysis, to_skill_gap_detail
 
 router = APIRouter(prefix="/skills", tags=["Skill Gap Analysis"])
@@ -28,6 +29,7 @@ def get_predefined_roles() -> list[str]:
     "/analyze",
     response_model=SkillGapDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def analyze_skills(
     payload: SkillGapRequest,

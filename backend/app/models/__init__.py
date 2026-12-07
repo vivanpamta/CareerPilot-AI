@@ -17,6 +17,7 @@ from app.models.mock_interview import (
     InterviewTurnMetadata,
     MockInterview,
 )
+from app.models.rate_limit import RateLimitBucket
 from app.models.resume_analysis import ResumeAnalysis
 from app.models.skill_gap import SkillGapAnalysis
 from app.models.user import User
@@ -37,6 +38,7 @@ __all__ = [
     "JobMatch",
     "LearningRoadmap",
     "MockInterview",
+    "RateLimitBucket",
     "ResumeAnalysis",
     "RoadmapItem",
     "SkillGapAnalysis",

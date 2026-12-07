@@ -18,6 +18,7 @@ from app.services.auth_service import (
     get_current_user,
     register_user,
 )
+from app.services.rate_limit_service import limit_auth_login, limit_auth_register
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -26,6 +27,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     "/register",
     response_model=RegisterResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_auth_register)],
 )
 def register(
     payload: UserRegisterRequest,
@@ -39,7 +41,11 @@ def register(
     )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(limit_auth_login)],
+)
 def login(
     payload: UserLoginRequest,
     db: Session = Depends(get_db),

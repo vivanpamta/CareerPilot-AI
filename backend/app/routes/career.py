@@ -45,6 +45,7 @@ from app.services.career_guidance_service import (
 )
 from app.services.career_profile_service import build_career_profile
 from app.services.career_readiness_service import compute_readiness_from_profile
+from app.services.rate_limit_service import limit_ai_requests
 
 router = APIRouter(prefix="/career", tags=["AI Career Assistant"])
 
@@ -77,6 +78,7 @@ def get_career_readiness(
     "/recommendations/generate",
     response_model=CareerRecommendationDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def create_recommendations(
     current_user: User = Depends(get_current_user),
@@ -189,6 +191,7 @@ def get_chat_conversation(
     "/chat/conversations/{conversation_id}/messages",
     response_model=ChatSendMessageResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def post_chat_message(
     conversation_id: int,
@@ -238,6 +241,7 @@ def delete_chat_conversation(
     "/action-plans/generate",
     response_model=ActionPlanDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def create_action_plan(
     current_user: User = Depends(get_current_user),

@@ -22,6 +22,7 @@ from app.services.interview_service import (
     to_interview_detail,
     to_interview_summary,
 )
+from app.services.rate_limit_service import limit_ai_requests
 
 router = APIRouter(prefix="/interviews", tags=["Mock Interviews"])
 
@@ -30,6 +31,7 @@ router = APIRouter(prefix="/interviews", tags=["Mock Interviews"])
     "/start",
     response_model=InterviewDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def start_interview(
     payload: InterviewStartRequest,
@@ -44,6 +46,7 @@ def start_interview(
 @router.post(
     "/{interview_id}/answer",
     response_model=InterviewAnswerSubmitResponse,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def submit_answer(
     interview_id: int,
@@ -58,6 +61,7 @@ def submit_answer(
 @router.post(
     "/{interview_id}/finish",
     response_model=InterviewDetailResponse,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def finish_interview(
     interview_id: int,

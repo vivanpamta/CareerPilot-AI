@@ -15,6 +15,7 @@ from app.schemas.resume import (
 from app.services.auth_service import get_current_user
 from app.services.gemini_service import analyze_resume_with_gemini
 from app.services.parser_service import parse_uploaded_resume
+from app.services.rate_limit_service import limit_ai_requests
 
 router = APIRouter(prefix="/resume", tags=["Resume Analysis"])
 
@@ -42,6 +43,7 @@ def _to_detail_response(record: ResumeAnalysis) -> ResumeAnalysisDetailResponse:
     "/analyze",
     response_model=ResumeAnalysisDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 async def analyze_resume(
     file: UploadFile = File(...),

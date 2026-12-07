@@ -1,13 +1,14 @@
 import axios from 'axios'
 
-const API_BASE_URL =
+const RAW_API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001'
+const API_BASE_URL = String(RAW_API_BASE_URL).trim().replace(/\/+$/, '')
 
 export const TOKEN_STORAGE_KEY = 'careerpilot_access_token'
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -399,7 +400,7 @@ export async function syncDiscoveredJobs() {
   const response = await apiClient.post(
     '/jobs/discover/sync',
     {},
-    { timeout: 30000 }
+    { timeout: 60000 }
   )
   return response.data
 }

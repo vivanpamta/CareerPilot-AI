@@ -22,6 +22,7 @@ from app.services.job_discovery_service import (
     sync_job_providers,
 )
 from app.services.job_match_service import run_job_match, to_job_match_detail
+from app.services.rate_limit_service import limit_ai_requests
 
 router = APIRouter(prefix="/jobs", tags=["Job Matching"])
 
@@ -30,6 +31,7 @@ router = APIRouter(prefix="/jobs", tags=["Job Matching"])
     "/match",
     response_model=JobMatchDetailResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_ai_requests)],
 )
 def match_job(
     payload: JobMatchRequest,
